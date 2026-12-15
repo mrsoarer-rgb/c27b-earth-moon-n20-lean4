@@ -1,0 +1,8 @@
+{
+  "version": "1.3.0",
+  "packagesDir": ".lake/packages",
+  "packages": [],
+  "name": "c27b_earth_moon_n20_lean4",
+  "lakeDir": ".lake",
+  "fixedToolchain": false
+}
