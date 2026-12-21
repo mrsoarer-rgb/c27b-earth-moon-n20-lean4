@@ -1,8 +1,13 @@
 /-
   PalomarChallenge.lean
-  Standalone zero-Mathlib Lean 4.35.0 formal challenge specifying all 33 pure
-  graph-theory structural obstruction theorems for the Earth-Moon biplanar
-  chi >= 10 (n = 20) problem (Case I_3-(17, 0) Branch 3 Buckets 1 and 2).
+  Standalone zero-Mathlib Lean 4.35.0 formal challenge specifying 33 pure
+  graph-theory structural obstruction theorems on `FinGraph n` for Case I_3-(17, 0)
+  Branch 3 Buckets 1 and 2 from the companion Zenodo preprint on 10-chromatic
+  biplanar graphs on n = 20 vertices (C_27b).
+
+  Note on scope: biplanarity (thickness 2), C_27b itself, and the cited
+  Gallai (1963) / Kostochka-Yancey (2014) lower-bound theorems (encoded via
+  `kyLB` and `GALLAI_TBL_8_14`) are not formalized in Lean.
 
   Companion Zenodo archive: https://doi.org/10.5281/zenodo.25247767
 -/
