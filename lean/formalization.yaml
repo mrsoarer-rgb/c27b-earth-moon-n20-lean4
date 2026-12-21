@@ -6,31 +6,26 @@ project:
   description: Standalone zero-Mathlib Lean 4.35.0 formalization of all 33 pure graph-theory structural obstruction and reduction theorems underlying Branch 3 Buckets 1 and 2 of the non-existence proof for 10-chromatic biplanar graphs on n = 20 vertices (Earth-Moon constant C_27b). Directly defines finite simple graphs (FinGraph n), proper k-colorings, vertex-criticality, and independent triples, proving unconditional vertex-critical obstructions (no dominated vertex, no degree n - 2, no universal vertex in H = G - I_3), Theorem F and Corollaries F.2/F.3 (Corollary E1 degree-drop barriers), Lemma G.1 color shapes, Lemma G.2 exact dihedral 26-blowup completeness and 4 w-regimes, Theorem G reduction bridge, Theorem H.1 cascading independent-triple non-neighborhood clique forcing, Lemma H.2 exact recursive Gallai (1963) + Kostochka-Yancey (2014) peel of M = H - I_2, and Lemma H.3 zero-computer eliminations of r = 14 (e in {79, 80}), r = 10 (e = 80), and r = 10, e(R) = 5 (e = 79, via explicit
     constructive 8-coloring of H). Companion finite SAT/C99 case-exhaustion branches are certified in Zenodo doi:10.5281/zenodo.25247767.
   authors:
-  - name: Reid Ryo Kawane
-    orcid: 0009-0001-5616-7112
-    github: mrsoarer-rgb
+  - Reid Ryo Kawane
   responsible_maintainers:
-  - name: Reid Ryo Kawane
-    orcid: 0009-0001-5616-7112
-    github: mrsoarer-rgb
+  - Reid Ryo Kawane
   license: Apache-2.0
 classification:
   arxiv:
   - math.CO
   - cs.LO
   msc2020:
-  - 05C15
-  - 05C10
-  - 03B35
-  - 68V15
+  - "05C15"
+  - "05C10"
+  - "03B35"
+  - "68V15"
 sources:
 - title: 'No 10-Chromatic Biplanar Graph Exists on 20 Vertices: Complete Acyclic Structural, Machine-Checked, and Dual-Solver Obstruction for the Earth-Moon Problem (C_27b)'
   authors:
-  - name: Reid Ryo Kawane
-    orcid: 0009-0001-5616-7112
+  - Reid Ryo Kawane
   id: https://doi.org/10.5281/zenodo.25247767
-  type: original-proof
-  relationship: other
+  type: preprint
+  relationship: formalizes
   author_endorsement: participated
   note: Formalizes all 33 pure graph-theory structural obstruction theorems of Case I_3-(17, 0) Branch 3 Buckets 1 and 2 from the companion Zenodo preprint (unrefereed). The companion finite SAT/C99 search branches (Pillars 1-3, lower edge layers, and remaining r = 8 / (r = 10, e(R) = 6) cases) are certified separately in the companion Zenodo archive.
 - title: 'Optimization Constants in Mathematics: C_27b (Earth-Moon biplanar chromatic number)'
