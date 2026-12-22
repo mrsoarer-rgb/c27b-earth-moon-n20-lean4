@@ -184,6 +184,144 @@ def extraEdgeLB14 (r : Nat) : Nat :=
   let t := 14 - r
   5 * t - t * (t - 1) / 2
 
+-- ============================================================================
+-- 4. GRAPH-LEVEL INFRASTRUCTURE: EDGE COUNTS, SUBGRAPHS, C_5-BLOWUPS, K_5∨C_5
+-- ============================================================================
+
+def sumFin : {n : Nat} → (Fin n → Nat) → Nat
+  | 0, _ => 0
+  | _ + 1, f => f ⟨0, Nat.zero_lt_succ _⟩ + sumFin (fun i => f i.succ)
+
+/-- Twice the number of edges (`∑_u deg_G(u)`). -/
+def edgeCount2 {n : Nat} (G : FinGraph n) : Nat :=
+  sumFin (fun u => deg G u)
+
+/-- Exact edge count `e(G)` (`(∑_u deg_G(u)) / 2`). -/
+def edgeCount {n : Nat} (G : FinGraph n) : Nat :=
+  edgeCount2 G / 2
+
+/-- Induced subgraph of `G` on the image of `emb : Fin m → Fin n`. -/
+def induce {m n : Nat} (G : FinGraph n) (emb : Fin m → Fin n) : FinGraph m where
+  adj i j := G.adj (emb i) (emb j)
+  loopless i := G.loopless (emb i)
+  symm i j := G.symm (emb i) (emb j)
+
+/-- Relabeled graph along a bijection `σ : Fin n → Fin n`. -/
+def permGraph {n : Nat} (G : FinGraph n) (σ : Fin n → Fin n) : FinGraph n :=
+  induce G σ
+
+/-- `emb : Fin 17 → Fin 20` embeds `V(G) \ {v0, v1, v2}` injectively. -/
+def IsTripleComplement (v0 v1 v2 : Fin 20) (emb : Fin 17 → Fin 20) : Prop :=
+  (∀ i j : Fin 17, emb i = emb j → i = j) ∧
+  (∀ i : Fin 17, emb i ≠ v0 ∧ emb i ≠ v1 ∧ emb i ≠ v2)
+
+/-- `emb : Fin 14 → Fin 17` embeds `V(H) \ {w0, w1, w2}` injectively. -/
+def IsTripleComplement17 (w0 w1 w2 : Fin 17) (emb : Fin 14 → Fin 17) : Prop :=
+  (∀ i j : Fin 14, emb i = emb j → i = j) ∧
+  (∀ i : Fin 14, emb i ≠ w0 ∧ emb i ≠ w1 ∧ emb i ≠ w2)
+
+/-- Independence number upper bound `α(G) ≤ 3` (no independent 4-set). -/
+def IndepAtMost3 {n : Nat} (G : FinGraph n) : Prop :=
+  ∀ a b c d : Fin n, a ≠ b → a ≠ c → a ≠ d → b ≠ c → b ≠ d → c ≠ d →
+    G.adj a b = true ∨ G.adj a c = true ∨ G.adj a d = true ∨
+    G.adj b c = true ∨ G.adj b d = true ∨ G.adj c d = true
+
+/-- Independence number upper bound `α(H) ≤ 2` (no independent triple). -/
+def IndepAtMost2 {n : Nat} (H : FinGraph n) : Prop :=
+  ∀ a b c : Fin n, a ≠ b → a ≠ c → b ≠ c →
+    H.adj a b = true ∨ H.adj a c = true ∨ H.adj b c = true
+
+/-- No 9-clique inside `H` (e.g. holds for all biplanar graphs since thickness(K_9) = 3). -/
+def CliqueFree9 (H : FinGraph 17) : Prop :=
+  ¬ ∃ a0 a1 a2 a3 a4 a5 a6 a7 a8 : Fin 17,
+    a0 ≠ a1 ∧ a0 ≠ a2 ∧ a0 ≠ a3 ∧ a0 ≠ a4 ∧ a0 ≠ a5 ∧ a0 ≠ a6 ∧ a0 ≠ a7 ∧ a0 ≠ a8 ∧
+    a1 ≠ a2 ∧ a1 ≠ a3 ∧ a1 ≠ a4 ∧ a1 ≠ a5 ∧ a1 ≠ a6 ∧ a1 ≠ a7 ∧ a1 ≠ a8 ∧
+    a2 ≠ a3 ∧ a2 ≠ a4 ∧ a2 ≠ a5 ∧ a2 ≠ a6 ∧ a2 ≠ a7 ∧ a2 ≠ a8 ∧
+    a3 ≠ a4 ∧ a3 ≠ a5 ∧ a3 ≠ a6 ∧ a3 ≠ a7 ∧ a3 ≠ a8 ∧
+    a4 ≠ a5 ∧ a4 ≠ a6 ∧ a4 ≠ a7 ∧ a4 ≠ a8 ∧
+    a5 ≠ a6 ∧ a5 ≠ a7 ∧ a5 ≠ a8 ∧
+    a6 ≠ a7 ∧ a6 ≠ a8 ∧
+    a7 ≠ a8 ∧
+    H.adj a0 a1 = true ∧ H.adj a0 a2 = true ∧ H.adj a0 a3 = true ∧ H.adj a0 a4 = true ∧
+    H.adj a0 a5 = true ∧ H.adj a0 a6 = true ∧ H.adj a0 a7 = true ∧ H.adj a0 a8 = true ∧
+    H.adj a1 a2 = true ∧ H.adj a1 a3 = true ∧ H.adj a1 a4 = true ∧ H.adj a1 a5 = true ∧
+    H.adj a1 a6 = true ∧ H.adj a1 a7 = true ∧ H.adj a1 a8 = true ∧
+    H.adj a2 a3 = true ∧ H.adj a2 a4 = true ∧ H.adj a2 a5 = true ∧ H.adj a2 a6 = true ∧
+    H.adj a2 a7 = true ∧ H.adj a2 a8 = true ∧
+    H.adj a3 a4 = true ∧ H.adj a3 a5 = true ∧ H.adj a3 a6 = true ∧ H.adj a3 a7 = true ∧
+    H.adj a3 a8 = true ∧
+    H.adj a4 a5 = true ∧ H.adj a4 a6 = true ∧ H.adj a4 a7 = true ∧ H.adj a4 a8 = true ∧
+    H.adj a5 a6 = true ∧ H.adj a5 a7 = true ∧ H.adj a5 a8 = true ∧
+    H.adj a6 a7 = true ∧ H.adj a6 a8 = true ∧
+    H.adj a7 a8 = true
+
+def c5Adj (a b : Fin 5) : Bool :=
+  (a.val + 1) % 5 == b.val || (b.val + 1) % 5 == a.val
+
+/-- Graph homomorphism from the complement `H̄` to `C_5` (non-edges map to `C_5` edges). -/
+def IsCoC5Hom (H : FinGraph 17) (f : Fin 17 → Fin 5) : Prop :=
+  ∀ u v : Fin 17, u ≠ v → H.adj u v = false → c5Adj (f u) (f v) = true
+
+/-- Complete co-`C_5`-blowup: non-edges of `H` are exactly the `C_5` edge pairs under `f`. -/
+def IsCompleteCoC5Blowup (H : FinGraph 17) (f : Fin 17 → Fin 5) : Prop :=
+  ∀ u v : Fin 17, u ≠ v → (H.adj u v = false ↔ c5Adj (f u) (f v) = true)
+
+def partSize (f : Fin 17 → Fin 5) (r : Fin 5) : Nat :=
+  countFin (fun v => f v == r)
+
+def homParts (f : Fin 17 → Fin 5) : Nat × Nat × Nat × Nat × Nat :=
+  (partSize f ⟨0, by decide⟩, partSize f ⟨1, by decide⟩,
+   partSize f ⟨2, by decide⟩, partSize f ⟨3, by decide⟩, partSize f ⟨4, by decide⟩)
+
+/-- Maximum non-edge count `∑ n_i n_{i+1}` in a co-`C_5`-blowup with part sizes `t`. -/
+def blowupEdgeT (t : Nat × Nat × Nat × Nat × Nat) : Nat :=
+  let (n0, n1, n2, n3, n4) := t
+  n0 * n1 + n1 * n2 + n2 * n3 + n3 * n4 + n4 * n0
+
+def setK5 : Fin 17 → Bool := fun v => decide (v.val < 5)
+def setC5 : Fin 17 → Bool := fun v => decide (5 ≤ v.val && v.val < 10)
+def setC  : Fin 17 → Bool := fun v => decide (v.val < 10)
+def setR  : Fin 17 → Bool := fun v => decide (10 ≤ v.val && v.val < 14)
+def setI2 : Fin 17 → Bool := fun v => decide (14 ≤ v.val)
+
+def edgeCountBetween (H : FinGraph 17) (A B : Fin 17 → Bool) : Nat :=
+  sumFin (fun u => if A u then degIn H B u else 0)
+
+def edgeCountOn (H : FinGraph 17) (A : Fin 17 → Bool) : Nat :=
+  sumFin (fun u => if A u then degIn H A u else 0) / 2
+
+/-- Vertices `0..4` form `K_5`, `5..9` form `C_5`, with complete join between them (`e(C) = 40`). -/
+def IsK5JoinC5 (H : FinGraph 17) : Prop :=
+  (∀ u v : Fin 17, u.val < 5 → v.val < 5 → u ≠ v → H.adj u v = true) ∧
+  (∀ u v : Fin 17, 5 ≤ u.val → u.val < 10 → 5 ≤ v.val → v.val < 10 →
+    H.adj u v = c5Adj ⟨(u.val - 5) % 5, Nat.mod_lt _ (by decide)⟩ ⟨(v.val - 5) % 5, Nat.mod_lt _ (by decide)⟩) ∧
+  (∀ u v : Fin 17, u.val < 5 → 5 ≤ v.val → v.val < 10 → H.adj u v = true)
+
+/-- Explicit external citation predicate for the Gallai (1963) / Kostochka-Yancey (2014)
+    minimum edge bound encoded in `GALLAI_TBL_8_14`. -/
+def HasGallaiK8LB (r : Nat) : Prop :=
+  ∀ C : FinGraph r, VertexCritical C 8 →
+    ∃ eC, gallaiMinE 8 r = some eC ∧ eC ≤ edgeCount C
+
+/-- Explicit external citation predicate for a Gallai join decomposition of `M` (`14`v)
+    into `(k1, n1)` and `(k2, n2)` critical graphs (`1 ≤ k1 ≤ 4`, `k1 + k2 = 8`). -/
+def HasGallaiJoin14 (M : FinGraph 14) : Prop :=
+  ∃ (k1 k2 n1 n2 e1 e2 : Nat) (A : Fin 14 → Bool),
+    1 ≤ k1 ∧ k1 ≤ 4 ∧ k1 + k2 = 8 ∧
+    k1 ≤ n1 ∧ k2 ≤ n2 ∧ n1 + n2 = 14 ∧
+    countFin A = n1 ∧
+    gallaiMinE k1 n1 = some e1 ∧
+    gallaiMinE k2 n2 = some e2 ∧
+    e1 + e2 + n1 * n2 ≤ edgeCount M ∧
+    (∀ u v : Fin 14, A u = true → A v = false → M.adj u v = true)
+
+/-- Sorted triple `(min, mid, max)` of three natural numbers. -/
+def sort3 (a b c : Nat) : Nat × Nat × Nat :=
+  let x := Nat.min a (Nat.min b c)
+  let z := Nat.max a (Nat.max b c)
+  let y := a + b + c - x - z
+  (x, y, z)
+
 theorem lt17_0  : 0  < 17 := by decide
 theorem lt17_1  : 1  < 17 := by decide
 theorem lt17_2  : 2  < 17 := by decide
@@ -515,6 +653,243 @@ theorem lemma_H3_r10_e79_eR5_eight_colorable (H : FinGraph 17)
         (List.finRange 17).any (fun v => decide (v.val < 10) && H.adj w v &&
           (colC v == ⟨c5.val + 3, lt8_add3 c5⟩))) < 5) :
     Colorable H 8 := by
+  sorry
+
+theorem min_deg_ge_of_vertex_critical {n k : Nat} {G : FinGraph n}
+    (hcrit : VertexCritical G k) (hk : 1 ≤ k) (u : Fin n) :
+    k - 1 ≤ deg G u := by
+  sorry
+
+theorem graph_induce_deg_eq {emb : Fin 17 → Fin 20} {v0 v1 v2 : Fin 20}
+    (G : FinGraph 20) (htrip : IsIndepTriple G v0 v1 v2)
+    (hemb : IsTripleComplement v0 v1 v2 emb) (i : Fin 17) :
+    deg (induce G emb) i = degIn G (tripleMask v0 v1 v2) (emb i) := by
+  sorry
+
+theorem graph_triple_edge_split {emb : Fin 17 → Fin 20} {v0 v1 v2 : Fin 20}
+    (G : FinGraph 20) (htrip : IsIndepTriple G v0 v1 v2)
+    (hemb : IsTripleComplement v0 v1 v2 emb) :
+    edgeCount G = edgeCount (induce G emb) + deg G v0 + deg G v1 + deg G v2 := by
+  sorry
+
+theorem graph_triple_edge_split17 {emb : Fin 14 → Fin 17} {w0 w1 w2 : Fin 17}
+    (H : FinGraph 17) (htrip : IsIndepTriple H w0 w1 w2)
+    (hemb : IsTripleComplement17 w0 w1 w2 emb) :
+    edgeCount H = edgeCount (induce H emb) + deg H w0 + deg H w1 + deg H w2 := by
+  sorry
+
+theorem graph_H_min_deg_8 {G : FinGraph 20} {v0 v1 v2 : Fin 20} {emb : Fin 17 → Fin 20}
+    (hE1 : SatisfiesCorE1 G) (htrip : IsIndepTriple G v0 v1 v2)
+    (hemb : IsTripleComplement v0 v1 v2 emb) (i : Fin 17) :
+    8 ≤ deg (induce G emb) i := by
+  sorry
+
+theorem coC5Hom_parts_sum_17 (f : Fin 17 → Fin 5) :
+    let (n0, n1, n2, n3, n4) := homParts f
+    n0 + n1 + n2 + n3 + n4 = 17 := by
+  sorry
+
+theorem coC5Hom_pair_le_8 {H : FinGraph 17} {f : Fin 17 → Fin 5}
+    (hhom : IsCoC5Hom H f) (hcf : CliqueFree9 H) (r : Fin 5) :
+    partSize f r + partSize f ⟨(r.val + 2) % 5, Nat.mod_lt _ (by decide)⟩ ≤ 8 := by
+  sorry
+
+theorem coC5Hom_canon_mem_26 {H : FinGraph 17} {f : Fin 17 → Fin 5}
+    (hhom : IsCoC5Hom H f) (hcf : CliqueFree9 H) :
+    canon5 (homParts f) ∈ CANON_26 := by
+  sorry
+
+theorem coC5Hom_edge_ge_min {H : FinGraph 17} {f : Fin 17 → Fin 5}
+    (hhom : IsCoC5Hom H f) :
+    136 ≤ edgeCount H + blowupEdgeT (homParts f) := by
+  sorry
+
+theorem bucket1_e79_eliminates_two_blowups {H : FinGraph 17} {f : Fin 17 → Fin 5}
+    (hhom : IsCoC5Hom H f) (hcf : CliqueFree9 H) (heH : edgeCount H ≤ 79) :
+    canon5 (homParts f) ≠ canon5 (1, 4, 4, 4, 4) ∧
+    canon5 (homParts f) ≠ canon5 (2, 4, 3, 4, 4) := by
+  sorry
+
+theorem bucket1_deg8_forbids_adj_Ubc {G : FinGraph 20} {v0 v1 v2 : Fin 20}
+    {emb : Fin 17 → Fin 20}
+    (hE1 : SatisfiesCorE1 G) (htrip : IsIndepTriple G v0 v1 v2)
+    (hemb : IsTripleComplement v0 v1 v2 emb)
+    {u x : Fin 17} (hdeg : deg (induce G emb) u = 8)
+    (hu0 : G.adj (emb u) v0 = false)
+    (hx1 : G.adj v1 (emb x) = false) (hx2 : G.adj v2 (emb x) = false) :
+    (induce G emb).adj u x = false := by
+  sorry
+
+theorem bucket1_complete_blowup_adj_d8_forbids_Ubc
+    {G : FinGraph 20} {v0 v1 v2 : Fin 20} {emb : Fin 17 → Fin 20}
+    {f : Fin 17 → Fin 5}
+    (hind : IndepAtMost3 G) (hE1 : SatisfiesCorE1 G) (htrip : IsIndepTriple G v0 v1 v2)
+    (hemb : IsTripleComplement v0 v1 v2 emb)
+    (hbl : IsCompleteCoC5Blowup (induce G emb) f)
+    {r : Fin 5} {u1 u2 : Fin 17}
+    (hr1 : f u1 = r)
+    (hr2 : f u2 = ⟨(r.val + 1) % 5, Nat.mod_lt _ (by decide)⟩)
+    (hd1 : deg (induce G emb) u1 = 8)
+    (hd2 : deg (induce G emb) u2 = 8)
+    (hu1 : G.adj (emb u1) v0 = false)
+    (hu2 : G.adj (emb u2) v0 = false) :
+    ∀ x : Fin 17, G.adj v1 (emb x) = true ∨ G.adj v2 (emb x) = true := by
+  sorry
+
+theorem bucket1_U_inter_sum_ge_5 {G : FinGraph 20} {v0 v1 v2 : Fin 20}
+    {emb : Fin 17 → Fin 20}
+    (hind : IndepAtMost3 G) (htrip : IsIndepTriple G v0 v1 v2)
+    (hemb : IsTripleComplement v0 v1 v2 emb)
+    (hsumw : deg G v0 + deg G v1 + deg G v2 ≤ 29) :
+    5 ≤ countFin (fun i : Fin 17 => !(G.adj v0 (emb i)) && !(G.adj v1 (emb i)))
+      + countFin (fun i : Fin 17 => !(G.adj v0 (emb i)) && !(G.adj v2 (emb i)))
+      + countFin (fun i : Fin 17 => !(G.adj v1 (emb i)) && !(G.adj v2 (emb i))) := by
+  sorry
+
+theorem bucket1_graph_candidate_reduction
+    {G : FinGraph 20} {v0 v1 v2 : Fin 20} {emb : Fin 17 → Fin 20}
+    (hcrit : VertexCritical G 10)
+    (hind : IndepAtMost3 G)
+    (hE1 : SatisfiesCorE1 G)
+    (heG : edgeCount G ≤ 108)
+    (htrip : IsIndepTriple G v0 v1 v2)
+    (hemb : IsTripleComplement v0 v1 v2 emb)
+    (hcf : CliqueFree9 (induce G emb))
+    (hky : 71 ≤ edgeCount (induce G emb))
+    (hPillar1 : ∀ f : Fin 17 → Fin 5,
+      IsCoC5Hom (induce G emb) f →
+      canon5 (homParts f) ∈ CANON_26 →
+      136 ≤ edgeCount (induce G emb) + blowupEdgeT (homParts f) →
+      (let (w0, w1, w2) := sort3 (deg G v0) (deg G v1) (deg G v2)
+       let eH := edgeCount (induce G emb)
+       (w0 = 9 ∧ w1 = 9 ∧ w2 = 9 ∧ eH ≤ 81) ∨
+       (w0 = 9 ∧ w1 = 9 ∧ w2 = 10 ∧ eH ≤ 80) ∨
+       (w0 = 9 ∧ w1 = 9 ∧ w2 = 11 ∧ eH ≤ 79 ∧
+         canon5 (homParts f) ≠ canon5 (1, 4, 4, 4, 4) ∧
+         canon5 (homParts f) ≠ canon5 (2, 4, 3, 4, 4)) ∨
+       (w0 = 9 ∧ w1 = 10 ∧ w2 = 10 ∧ eH ≤ 79 ∧
+         canon5 (homParts f) ≠ canon5 (1, 4, 4, 4, 4) ∧
+         canon5 (homParts f) ≠ canon5 (2, 4, 3, 4, 4))) →
+      (5 ≤ countFin (fun i : Fin 17 => !(G.adj v0 (emb i)) && !(G.adj v1 (emb i)))
+         + countFin (fun i : Fin 17 => !(G.adj v0 (emb i)) && !(G.adj v2 (emb i)))
+         + countFin (fun i : Fin 17 => !(G.adj v1 (emb i)) && !(G.adj v2 (emb i)))) →
+      (∀ u x : Fin 17, deg (induce G emb) u = 8 →
+        G.adj (emb u) v0 = false → G.adj v1 (emb x) = false → G.adj v2 (emb x) = false →
+        (induce G emb).adj u x = false) →
+      False)
+    (hPillar2 : 71 ≤ edgeCount (induce G emb) → edgeCount (induce G emb) ≤ 78 → False)
+    (hPillar3 : (¬ ∃ f : Fin 17 → Fin 5, IsCoC5Hom (induce G emb) f) →
+      79 ≤ edgeCount (induce G emb) → edgeCount (induce G emb) ≤ 81 → False) :
+    False := by
+  sorry
+
+theorem graph_cascading_triple_deg_sum_bound
+    {G : FinGraph 20} {v0 v1 v2 : Fin 20} {emb : Fin 17 → Fin 20} {e0 : Nat}
+    (hind : IndepAtMost3 G)
+    (heG : edgeCount G ≤ 108)
+    (htrip : IsIndepTriple G v0 v1 v2)
+    (hemb : IsTripleComplement v0 v1 v2 emb)
+    (he0 : ∀ a b c : Fin 20, IsIndepTriple G a b c →
+      ∀ emb' : Fin 17 → Fin 20, IsTripleComplement a b c emb' →
+        e0 ≤ edgeCount (induce G emb'))
+    {a b c : Fin 17} (htripH : IsIndepTriple (induce G emb) a b c) :
+    deg (induce G emb) a + deg (induce G emb) b + deg (induce G emb) c + e0 ≤ 105 := by
+  sorry
+
+theorem extraEdgeLB14_sound {r : Nat} (M : FinGraph 14)
+    (hmin : ∀ v : Fin 14, 5 ≤ deg M v)
+    (embC : Fin r → Fin 14) (hinj : ∀ i j : Fin r, embC i = embC j → i = j)
+    (hr_lo : 8 ≤ r) (hr_hi : r ≤ 14) :
+    edgeCount (induce M embC) + extraEdgeLB14 r ≤ edgeCount M := by
+  sorry
+
+theorem graph_gallai_peel_survivors {r : Nat}
+    {H : FinGraph 17} {w0 w1 w2 : Fin 17} {embM : Fin 14 → Fin 17}
+    (hminH : ∀ v : Fin 17, 8 ≤ deg H v)
+    (heH : edgeCount H ≤ 80)
+    (htrip : IsIndepTriple H w0 w1 w2)
+    (hembM : IsTripleComplement17 w0 w1 w2 embM)
+    (embC : Fin r → Fin 14) (hinj : ∀ i j : Fin r, embC i = embC j → i = j)
+    (hr_lo : 8 ≤ r) (hr_hi : r ≤ 14)
+    (hcritC : VertexCritical (induce (induce H embM) embC) 8)
+    (hGallai : HasGallaiK8LB r) :
+    r = 8 ∨ r = 10 ∨ r = 14 := by
+  sorry
+
+theorem bucket2_r14_graph_eliminated
+    {G : FinGraph 20} {v0 v1 v2 : Fin 20} {emb : Fin 17 → Fin 20}
+    (hind : IndepAtMost3 G)
+    (hE1 : SatisfiesCorE1 G)
+    (heG : edgeCount G ≤ 108)
+    (htrip : IsIndepTriple G v0 v1 v2)
+    (hemb : IsTripleComplement v0 v1 v2 emb)
+    (he0 : ∀ a b c : Fin 20, IsIndepTriple G a b c →
+      ∀ emb' : Fin 17 → Fin 20, IsTripleComplement a b c emb' →
+        79 ≤ edgeCount (induce G emb'))
+    (heH : edgeCount (induce G emb) ≤ 80)
+    (hmaxH : ∀ v : Fin 17, deg (induce G emb) v ≤ 14)
+    {w0 w1 w2 : Fin 17} {embM : Fin 14 → Fin 17}
+    (htripH : IsIndepTriple (induce G emb) w0 w1 w2)
+    (hembM : IsTripleComplement17 w0 w1 w2 embM)
+    (hjoin : HasGallaiJoin14 (induce (induce G emb) embM)) :
+    False := by
+  sorry
+
+theorem bucket2_r10_e80_graph_eliminated
+    {G : FinGraph 20} {v0 v1 v2 : Fin 20} {emb : Fin 17 → Fin 20}
+    (hind : IndepAtMost3 G)
+    (hE1 : SatisfiesCorE1 G)
+    (heG : edgeCount G ≤ 108)
+    (htrip : IsIndepTriple G v0 v1 v2)
+    (hemb : IsTripleComplement v0 v1 v2 emb)
+    (he0 : ∀ a b c : Fin 20, IsIndepTriple G a b c →
+      ∀ emb' : Fin 17 → Fin 20, IsTripleComplement a b c emb' →
+        80 ≤ edgeCount (induce G emb'))
+    (heH : edgeCount (induce G emb) ≤ 80)
+    (hK5C5 : IsK5JoinC5 (induce G emb))
+    (hi01 : (induce G emb).adj ⟨14, lt17_14⟩ ⟨15, lt17_15⟩ = false)
+    (hi02 : (induce G emb).adj ⟨14, lt17_14⟩ ⟨16, lt17_16⟩ = false)
+    (hi12 : (induce G emb).adj ⟨15, lt17_15⟩ ⟨16, lt17_16⟩ = false) :
+    False := by
+  sorry
+
+theorem bucket2_r10_e79_eR5_graph_eight_colorable
+    {G : FinGraph 20} {v0 v1 v2 : Fin 20} {emb : Fin 17 → Fin 20}
+    (hind : IndepAtMost3 G)
+    (hE1 : SatisfiesCorE1 G)
+    (heG : edgeCount G ≤ 108)
+    (htrip : IsIndepTriple G v0 v1 v2)
+    (hemb : IsTripleComplement v0 v1 v2 emb)
+    (he0 : ∀ a b c : Fin 20, IsIndepTriple G a b c →
+      ∀ emb' : Fin 17 → Fin 20, IsTripleComplement a b c emb' →
+        79 ≤ edgeCount (induce G emb'))
+    (heH : edgeCount (induce G emb) = 79)
+    (hK5C5 : IsK5JoinC5 (induce G emb))
+    (hi01 : (induce G emb).adj ⟨14, lt17_14⟩ ⟨15, lt17_15⟩ = false)
+    (hi02 : (induce G emb).adj ⟨14, lt17_14⟩ ⟨16, lt17_16⟩ = false)
+    (hi12 : (induce G emb).adj ⟨15, lt17_15⟩ ⟨16, lt17_16⟩ = false)
+    (heR : edgeCountOn (induce G emb) setR = 5) :
+    Colorable (induce G emb) 8 := by
+  sorry
+
+theorem bucket2_r10_e79_eR6_eI2C12_graph_eight_colorable
+    {G : FinGraph 20} {v0 v1 v2 : Fin 20} {emb : Fin 17 → Fin 20}
+    (hind : IndepAtMost3 G)
+    (hE1 : SatisfiesCorE1 G)
+    (heG : edgeCount G ≤ 108)
+    (htrip : IsIndepTriple G v0 v1 v2)
+    (hemb : IsTripleComplement v0 v1 v2 emb)
+    (he0 : ∀ a b c : Fin 20, IsIndepTriple G a b c →
+      ∀ emb' : Fin 17 → Fin 20, IsTripleComplement a b c emb' →
+        79 ≤ edgeCount (induce G emb'))
+    (heH : edgeCount (induce G emb) = 79)
+    (hK5C5 : IsK5JoinC5 (induce G emb))
+    (hi01 : (induce G emb).adj ⟨14, lt17_14⟩ ⟨15, lt17_15⟩ = false)
+    (hi02 : (induce G emb).adj ⟨14, lt17_14⟩ ⟨16, lt17_16⟩ = false)
+    (hi12 : (induce G emb).adj ⟨15, lt17_15⟩ ⟨16, lt17_16⟩ = false)
+    (heR : edgeCountOn (induce G emb) setR = 6)
+    (heI2C : edgeCountBetween (induce G emb) setI2 setC = 12) :
+    Colorable (induce G emb) 8 := by
   sorry
 
 end C27bEarthMoonN20

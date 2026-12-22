@@ -177,6 +177,144 @@ def extraEdgeLB14 (r : Nat) : Nat :=
   let t := 14 - r
   5 * t - t * (t - 1) / 2
 
+-- ============================================================================
+-- 4. GRAPH-LEVEL INFRASTRUCTURE: EDGE COUNTS, SUBGRAPHS, C_5-BLOWUPS, K_5∨C_5
+-- ============================================================================
+
+def sumFin : {n : Nat} → (Fin n → Nat) → Nat
+  | 0, _ => 0
+  | _ + 1, f => f ⟨0, Nat.zero_lt_succ _⟩ + sumFin (fun i => f i.succ)
+
+/-- Twice the number of edges (`∑_u deg_G(u)`). -/
+def edgeCount2 {n : Nat} (G : FinGraph n) : Nat :=
+  sumFin (fun u => deg G u)
+
+/-- Exact edge count `e(G)` (`(∑_u deg_G(u)) / 2`). -/
+def edgeCount {n : Nat} (G : FinGraph n) : Nat :=
+  edgeCount2 G / 2
+
+/-- Induced subgraph of `G` on the image of `emb : Fin m → Fin n`. -/
+def induce {m n : Nat} (G : FinGraph n) (emb : Fin m → Fin n) : FinGraph m where
+  adj i j := G.adj (emb i) (emb j)
+  loopless i := G.loopless (emb i)
+  symm i j := G.symm (emb i) (emb j)
+
+/-- Relabeled graph along a bijection `σ : Fin n → Fin n`. -/
+def permGraph {n : Nat} (G : FinGraph n) (σ : Fin n → Fin n) : FinGraph n :=
+  induce G σ
+
+/-- `emb : Fin 17 → Fin 20` embeds `V(G) \ {v0, v1, v2}` injectively. -/
+def IsTripleComplement (v0 v1 v2 : Fin 20) (emb : Fin 17 → Fin 20) : Prop :=
+  (∀ i j : Fin 17, emb i = emb j → i = j) ∧
+  (∀ i : Fin 17, emb i ≠ v0 ∧ emb i ≠ v1 ∧ emb i ≠ v2)
+
+/-- `emb : Fin 14 → Fin 17` embeds `V(H) \ {w0, w1, w2}` injectively. -/
+def IsTripleComplement17 (w0 w1 w2 : Fin 17) (emb : Fin 14 → Fin 17) : Prop :=
+  (∀ i j : Fin 14, emb i = emb j → i = j) ∧
+  (∀ i : Fin 14, emb i ≠ w0 ∧ emb i ≠ w1 ∧ emb i ≠ w2)
+
+/-- Independence number upper bound `α(G) ≤ 3` (no independent 4-set). -/
+def IndepAtMost3 {n : Nat} (G : FinGraph n) : Prop :=
+  ∀ a b c d : Fin n, a ≠ b → a ≠ c → a ≠ d → b ≠ c → b ≠ d → c ≠ d →
+    G.adj a b = true ∨ G.adj a c = true ∨ G.adj a d = true ∨
+    G.adj b c = true ∨ G.adj b d = true ∨ G.adj c d = true
+
+/-- Independence number upper bound `α(H) ≤ 2` (no independent triple). -/
+def IndepAtMost2 {n : Nat} (H : FinGraph n) : Prop :=
+  ∀ a b c : Fin n, a ≠ b → a ≠ c → b ≠ c →
+    H.adj a b = true ∨ H.adj a c = true ∨ H.adj b c = true
+
+/-- No 9-clique inside `H` (e.g. holds for all biplanar graphs since thickness(K_9) = 3). -/
+def CliqueFree9 (H : FinGraph 17) : Prop :=
+  ¬ ∃ a0 a1 a2 a3 a4 a5 a6 a7 a8 : Fin 17,
+    a0 ≠ a1 ∧ a0 ≠ a2 ∧ a0 ≠ a3 ∧ a0 ≠ a4 ∧ a0 ≠ a5 ∧ a0 ≠ a6 ∧ a0 ≠ a7 ∧ a0 ≠ a8 ∧
+    a1 ≠ a2 ∧ a1 ≠ a3 ∧ a1 ≠ a4 ∧ a1 ≠ a5 ∧ a1 ≠ a6 ∧ a1 ≠ a7 ∧ a1 ≠ a8 ∧
+    a2 ≠ a3 ∧ a2 ≠ a4 ∧ a2 ≠ a5 ∧ a2 ≠ a6 ∧ a2 ≠ a7 ∧ a2 ≠ a8 ∧
+    a3 ≠ a4 ∧ a3 ≠ a5 ∧ a3 ≠ a6 ∧ a3 ≠ a7 ∧ a3 ≠ a8 ∧
+    a4 ≠ a5 ∧ a4 ≠ a6 ∧ a4 ≠ a7 ∧ a4 ≠ a8 ∧
+    a5 ≠ a6 ∧ a5 ≠ a7 ∧ a5 ≠ a8 ∧
+    a6 ≠ a7 ∧ a6 ≠ a8 ∧
+    a7 ≠ a8 ∧
+    H.adj a0 a1 = true ∧ H.adj a0 a2 = true ∧ H.adj a0 a3 = true ∧ H.adj a0 a4 = true ∧
+    H.adj a0 a5 = true ∧ H.adj a0 a6 = true ∧ H.adj a0 a7 = true ∧ H.adj a0 a8 = true ∧
+    H.adj a1 a2 = true ∧ H.adj a1 a3 = true ∧ H.adj a1 a4 = true ∧ H.adj a1 a5 = true ∧
+    H.adj a1 a6 = true ∧ H.adj a1 a7 = true ∧ H.adj a1 a8 = true ∧
+    H.adj a2 a3 = true ∧ H.adj a2 a4 = true ∧ H.adj a2 a5 = true ∧ H.adj a2 a6 = true ∧
+    H.adj a2 a7 = true ∧ H.adj a2 a8 = true ∧
+    H.adj a3 a4 = true ∧ H.adj a3 a5 = true ∧ H.adj a3 a6 = true ∧ H.adj a3 a7 = true ∧
+    H.adj a3 a8 = true ∧
+    H.adj a4 a5 = true ∧ H.adj a4 a6 = true ∧ H.adj a4 a7 = true ∧ H.adj a4 a8 = true ∧
+    H.adj a5 a6 = true ∧ H.adj a5 a7 = true ∧ H.adj a5 a8 = true ∧
+    H.adj a6 a7 = true ∧ H.adj a6 a8 = true ∧
+    H.adj a7 a8 = true
+
+def c5Adj (a b : Fin 5) : Bool :=
+  (a.val + 1) % 5 == b.val || (b.val + 1) % 5 == a.val
+
+/-- Graph homomorphism from the complement `H̄` to `C_5` (non-edges map to `C_5` edges). -/
+def IsCoC5Hom (H : FinGraph 17) (f : Fin 17 → Fin 5) : Prop :=
+  ∀ u v : Fin 17, u ≠ v → H.adj u v = false → c5Adj (f u) (f v) = true
+
+/-- Complete co-`C_5`-blowup: non-edges of `H` are exactly the `C_5` edge pairs under `f`. -/
+def IsCompleteCoC5Blowup (H : FinGraph 17) (f : Fin 17 → Fin 5) : Prop :=
+  ∀ u v : Fin 17, u ≠ v → (H.adj u v = false ↔ c5Adj (f u) (f v) = true)
+
+def partSize (f : Fin 17 → Fin 5) (r : Fin 5) : Nat :=
+  countFin (fun v => f v == r)
+
+def homParts (f : Fin 17 → Fin 5) : Nat × Nat × Nat × Nat × Nat :=
+  (partSize f ⟨0, by decide⟩, partSize f ⟨1, by decide⟩,
+   partSize f ⟨2, by decide⟩, partSize f ⟨3, by decide⟩, partSize f ⟨4, by decide⟩)
+
+/-- Maximum non-edge count `∑ n_i n_{i+1}` in a co-`C_5`-blowup with part sizes `t`. -/
+def blowupEdgeT (t : Nat × Nat × Nat × Nat × Nat) : Nat :=
+  let (n0, n1, n2, n3, n4) := t
+  n0 * n1 + n1 * n2 + n2 * n3 + n3 * n4 + n4 * n0
+
+def setK5 : Fin 17 → Bool := fun v => decide (v.val < 5)
+def setC5 : Fin 17 → Bool := fun v => decide (5 ≤ v.val && v.val < 10)
+def setC  : Fin 17 → Bool := fun v => decide (v.val < 10)
+def setR  : Fin 17 → Bool := fun v => decide (10 ≤ v.val && v.val < 14)
+def setI2 : Fin 17 → Bool := fun v => decide (14 ≤ v.val)
+
+def edgeCountBetween (H : FinGraph 17) (A B : Fin 17 → Bool) : Nat :=
+  sumFin (fun u => if A u then degIn H B u else 0)
+
+def edgeCountOn (H : FinGraph 17) (A : Fin 17 → Bool) : Nat :=
+  sumFin (fun u => if A u then degIn H A u else 0) / 2
+
+/-- Vertices `0..4` form `K_5`, `5..9` form `C_5`, with complete join between them (`e(C) = 40`). -/
+def IsK5JoinC5 (H : FinGraph 17) : Prop :=
+  (∀ u v : Fin 17, u.val < 5 → v.val < 5 → u ≠ v → H.adj u v = true) ∧
+  (∀ u v : Fin 17, 5 ≤ u.val → u.val < 10 → 5 ≤ v.val → v.val < 10 →
+    H.adj u v = c5Adj ⟨(u.val - 5) % 5, Nat.mod_lt _ (by decide)⟩ ⟨(v.val - 5) % 5, Nat.mod_lt _ (by decide)⟩) ∧
+  (∀ u v : Fin 17, u.val < 5 → 5 ≤ v.val → v.val < 10 → H.adj u v = true)
+
+/-- Explicit external citation predicate for the Gallai (1963) / Kostochka-Yancey (2014)
+    minimum edge bound encoded in `GALLAI_TBL_8_14`. -/
+def HasGallaiK8LB (r : Nat) : Prop :=
+  ∀ C : FinGraph r, VertexCritical C 8 →
+    ∃ eC, gallaiMinE 8 r = some eC ∧ eC ≤ edgeCount C
+
+/-- Explicit external citation predicate for a Gallai join decomposition of `M` (`14`v)
+    into `(k1, n1)` and `(k2, n2)` critical graphs (`1 ≤ k1 ≤ 4`, `k1 + k2 = 8`). -/
+def HasGallaiJoin14 (M : FinGraph 14) : Prop :=
+  ∃ (k1 k2 n1 n2 e1 e2 : Nat) (A : Fin 14 → Bool),
+    1 ≤ k1 ∧ k1 ≤ 4 ∧ k1 + k2 = 8 ∧
+    k1 ≤ n1 ∧ k2 ≤ n2 ∧ n1 + n2 = 14 ∧
+    countFin A = n1 ∧
+    gallaiMinE k1 n1 = some e1 ∧
+    gallaiMinE k2 n2 = some e2 ∧
+    e1 + e2 + n1 * n2 ≤ edgeCount M ∧
+    (∀ u v : Fin 14, A u = true → A v = false → M.adj u v = true)
+
+/-- Sorted triple `(min, mid, max)` of three natural numbers. -/
+def sort3 (a b c : Nat) : Nat × Nat × Nat :=
+  let x := Nat.min a (Nat.min b c)
+  let z := Nat.max a (Nat.max b c)
+  let y := a + b + c - x - z
+  (x, y, z)
+
 theorem lt17_0  : 0  < 17 := by decide
 theorem lt17_1  : 1  < 17 := by decide
 theorem lt17_2  : 2  < 17 := by decide
@@ -1336,5 +1474,3205 @@ theorem lemma_H3_r10_e79_eR5_eight_colorable (H : FinGraph 17)
             have hv_eq : v = ⟨15, by omega⟩ := Fin.ext h2
             rw [hu_eq, hv_eq, H.symm, hi_12] at hadj; exact Bool.false_ne_true hadj
           · exact hne (Fin.ext (by omega))
+
+/-! ## Section 5: Graph-Level Infrastructure, Bucket 1 Bridges & Bucket 2 Eliminations -/
+
+private theorem sumFin_congr : ∀ {n : Nat} {f g : Fin n → Nat},
+    (∀ i, f i = g i) → sumFin f = sumFin g
+  | 0, _, _, _ => rfl
+  | _ + 1, f, g, h => by
+    simp only [sumFin, h ⟨0, Nat.zero_lt_succ _⟩]
+    rw [sumFin_congr (fun i => h i.succ)]
+
+private theorem sumFin_add : ∀ {n : Nat} (f g : Fin n → Nat),
+    sumFin (fun i => f i + g i) = sumFin f + sumFin g
+  | 0, _, _ => rfl
+  | _ + 1, f, g => by
+    simp only [sumFin]
+    have ih := sumFin_add (fun i => f i.succ) (fun i => g i.succ)
+    omega
+
+private theorem sumFin_zero : ∀ (n : Nat), sumFin (fun _ : Fin n => 0) = 0
+  | 0 => rfl
+  | n + 1 => by simp only [sumFin, sumFin_zero n]
+
+private theorem sumFin_const : ∀ (n c : Nat), sumFin (fun _ : Fin n => c) = n * c
+  | 0, _ => by simp [sumFin]
+  | n + 1, c => by
+    simp only [sumFin, sumFin_const n c, Nat.succ_mul]
+    omega
+
+private theorem sumFin_le_of_le : ∀ {n : Nat} {f g : Fin n → Nat},
+    (∀ i, f i ≤ g i) → sumFin f ≤ sumFin g
+  | 0, _, _, _ => Nat.le_refl 0
+  | _ + 1, f, g, h => by
+    simp only [sumFin]
+    have h0 := h ⟨0, Nat.zero_lt_succ _⟩
+    have ih := sumFin_le_of_le (fun i => h i.succ)
+    omega
+
+private theorem sumFin_eq_countFin : ∀ {n : Nat} (p : Fin n → Bool),
+    sumFin (fun i => if p i then 1 else 0) = countFin p
+  | 0, _ => rfl
+  | _ + 1, p => by
+    simp only [sumFin, countFin, sumFin_eq_countFin (fun i => p i.succ)]
+
+private theorem sumFin_swap : ∀ {m n : Nat} (f : Fin m → Fin n → Nat),
+    sumFin (fun i => sumFin (fun j => f i j)) = sumFin (fun j => sumFin (fun i => f i j))
+  | 0, n, _ => by simp [sumFin, sumFin_zero]
+  | m + 1, n, f => by
+    simp only [sumFin]
+    have ih := sumFin_swap (fun i : Fin m => fun j : Fin n => f i.succ j)
+    rw [ih, ← sumFin_add]
+
+private theorem sumFin_singleton : ∀ {n : Nat} (w : Fin n) (g : Fin n → Nat),
+    sumFin (fun i : Fin n => if i == w then g i else 0) = g w
+  | 0, w, _ => Fin.elim0 w
+  | n + 1, ⟨0, _⟩, g => by
+    simp only [sumFin]
+    have h00 : ((⟨0, Nat.zero_lt_succ n⟩ : Fin (n + 1)) == ⟨0, Nat.zero_lt_succ n⟩) = true := by
+      simp [BEq.beq]
+    simp only [h00, ↓reduceIte]
+    have hz : sumFin (fun i : Fin n => if i.succ == (⟨0, Nat.zero_lt_succ n⟩ : Fin (n + 1)) then g i.succ else 0) = 0 := by
+      rw [sumFin_congr (g := fun _ => 0)]
+      · exact sumFin_zero n
+      · intro i; simp [BEq.beq, Fin.succ]
+    omega
+  | n + 1, ⟨k + 1, hk⟩, g => by
+    simp only [sumFin]
+    have hne : ((⟨0, Nat.zero_lt_succ n⟩ : Fin (n + 1)) == ⟨k + 1, hk⟩) = false := by
+      simp [BEq.beq]
+    simp only [hne, Bool.false_eq_true, ↓reduceIte, Nat.zero_add]
+    have hc : sumFin (fun i : Fin n => if i.succ == (⟨k + 1, hk⟩ : Fin (n + 1)) then g i.succ else 0) =
+        sumFin (fun i : Fin n => if i == (⟨k, Nat.lt_of_succ_lt_succ hk⟩ : Fin n) then g i.succ else 0) := by
+      apply sumFin_congr; intro i
+      cases i; simp [BEq.beq, Fin.succ]
+    rw [hc, sumFin_singleton]; rfl
+
+private theorem sumFin_split {n : Nat} (p : Fin n → Bool) (g : Fin n → Nat) :
+    sumFin (fun i => if p i then g i else 0) +
+    sumFin (fun i => if !(p i) then g i else 0) = sumFin g := by
+  rw [← sumFin_add]
+  apply sumFin_congr; intro i
+  cases p i <;> simp
+
+private theorem sumFin_erase {n : Nat} (g : Fin n → Nat) (w : Fin n) :
+    sumFin (fun i => if i != w then g i else 0) + g w = sumFin g := by
+  have hs := sumFin_split (fun i => i != w) g
+  have h2 : sumFin (fun i => if !(i != w) then g i else 0) =
+      sumFin (fun i => if i == w then g i else 0) := by
+    apply sumFin_congr; intro i
+    cases h : (i == w) <;> simp [bne, h]
+  rw [h2, sumFin_singleton] at hs
+  exact hs
+
+private theorem sumFin_erase_masked {n : Nat} (p : Fin n → Bool) (g : Fin n → Nat)
+    (w : Fin n) (hw : p w = true) :
+    sumFin (fun i => if p i && (i != w) then g i else 0) + g w =
+    sumFin (fun i => if p i then g i else 0) := by
+  have := sumFin_erase (fun i => if p i then g i else 0) w
+  simp only [hw, ↓reduceIte] at this
+  have hc : sumFin (fun i => if i != w then (if p i then g i else 0) else 0) =
+      sumFin (fun i => if p i && (i != w) then g i else 0) := by
+    apply sumFin_congr; intro i
+    cases p i <;> cases (i != w) <;> simp
+  omega
+
+private theorem sumFin_point_le {n : Nat} (g : Fin n → Nat) (w : Fin n) :
+    g w ≤ sumFin g := by
+  have := sumFin_erase g w; omega
+
+private theorem sumFin_masked_point_le {n : Nat} (p : Fin n → Bool) (g : Fin n → Nat)
+    (w : Fin n) (hw : p w = true) :
+    g w ≤ sumFin (fun i => if p i then g i else 0) := by
+  have := sumFin_erase_masked p g w hw; omega
+
+private theorem exists_of_sumFin_lt {n : Nat} (f : Fin n → Nat) (c : Nat)
+    (h : sumFin f < n * c) : ∃ i : Fin n, f i < c := by
+  by_cases hex : ∃ i : Fin n, f i < c
+  · exact hex
+  · exfalso
+    have hall : ∀ i : Fin n, c ≤ f i := fun i =>
+      Nat.le_of_not_lt (fun hlt => hex ⟨i, hlt⟩)
+    have hle := sumFin_le_of_le hall
+    rw [sumFin_const] at hle
+    omega
+
+private theorem even_sumFin_adj {n : Nat} (G : FinGraph n) :
+    (sumFin (fun u => sumFin (fun v => if G.adj u v then 1 else 0))) % 2 = 0 := by
+  have aux : ∀ m : Nat, ∀ (adj : Fin m → Fin m → Bool),
+      (∀ u, adj u u = false) → (∀ u v, adj u v = adj v u) →
+      (sumFin (fun u => sumFin (fun v => if adj u v then 1 else 0))) % 2 = 0 := by
+    intro m
+    induction m with
+    | zero => intro _ _ _; rfl
+    | succ m ih =>
+      intro adj hloop hsym
+      simp only [sumFin, hloop ⟨0, Nat.zero_lt_succ m⟩, Bool.false_eq_true, ↓reduceIte, Nat.zero_add]
+      have hsplit : sumFin (fun i : Fin m =>
+          (if adj i.succ ⟨0, Nat.zero_lt_succ m⟩ then 1 else 0) +
+          sumFin (fun j : Fin m => if adj i.succ j.succ then 1 else 0)) =
+          sumFin (fun i : Fin m => if adj i.succ ⟨0, Nat.zero_lt_succ m⟩ then 1 else 0) +
+          sumFin (fun i : Fin m => sumFin (fun j : Fin m => if adj i.succ j.succ then 1 else 0)) :=
+        sumFin_add _ _
+      rw [hsplit]
+      have hrow : sumFin (fun i : Fin m => if adj i.succ ⟨0, Nat.zero_lt_succ m⟩ then 1 else 0) =
+          sumFin (fun j : Fin m => if adj ⟨0, Nat.zero_lt_succ m⟩ j.succ then 1 else 0) :=
+        sumFin_congr (fun i => by rw [hsym])
+      have hih := ih (fun i j => adj i.succ j.succ) (fun i => hloop i.succ) (fun i j => hsym i.succ j.succ)
+      omega
+  exact aux n G.adj G.loopless G.symm
+
+private theorem even_edgeCount2 {n : Nat} (G : FinGraph n) : edgeCount2 G % 2 = 0 := by
+  unfold edgeCount2
+  have hc : sumFin (fun u => deg G u) =
+      sumFin (fun u => sumFin (fun v => if G.adj u v then 1 else 0)) :=
+    sumFin_congr (fun u => (sumFin_eq_countFin (fun v => G.adj u v)).symm)
+  rw [hc]
+  exact even_sumFin_adj G
+
+private theorem even_sumFin_masked_adj {n : Nat} (G : FinGraph n) (A : Fin n → Bool) :
+    (sumFin (fun u => if A u then degIn G A u else 0)) % 2 = 0 := by
+  let adj' : Fin n → Fin n → Bool := fun u v => A u && A v && G.adj u v
+  let G' : FinGraph n := {
+    adj := adj'
+    loopless := fun u => by simp [adj', G.loopless]
+    symm := fun u v => by
+      simp only [adj', G.symm u v]
+      cases A u <;> cases A v <;> cases G.adj v u <;> rfl
+  }
+  have hc : sumFin (fun u => if A u then degIn G A u else 0) = edgeCount2 G' := by
+    unfold edgeCount2
+    apply sumFin_congr; intro u
+    unfold degIn deg
+    cases hu : A u
+    · simp only [Bool.false_eq_true, ↓reduceIte]
+      have hz : countFin (fun v => G'.adj u v) = 0 :=
+        countFin_eq_zero_iff.mpr (fun v => by simp [G', adj', hu])
+      exact hz.symm
+    · simp only [↓reduceIte]
+      exact countFin_congr (fun v => by simp [G', adj', hu])
+  rw [hc]
+  exact even_edgeCount2 G'
+
+private theorem degIn_symm_sum {n : Nat} (G : FinGraph n) (A B : Fin n → Bool) :
+    sumFin (fun u => if A u then degIn G B u else 0) =
+    sumFin (fun v => if B v then degIn G A v else 0) := by
+  have hl : sumFin (fun u => if A u then degIn G B u else 0) =
+      sumFin (fun u => sumFin (fun v => if A u && B v && G.adj u v then 1 else 0)) := by
+    apply sumFin_congr; intro u
+    unfold degIn
+    cases hu : A u
+    · simp only [Bool.false_eq_true, ↓reduceIte]
+      rw [sumFin_congr (g := fun _ => 0)]
+      · exact (sumFin_zero n).symm
+      · intro v; simp
+    · simp only [↓reduceIte, ← sumFin_eq_countFin]
+      apply sumFin_congr; intro v
+      simp
+  have hr : sumFin (fun v => if B v then degIn G A v else 0) =
+      sumFin (fun v => sumFin (fun u => if A u && B v && G.adj u v then 1 else 0)) := by
+    apply sumFin_congr; intro v
+    unfold degIn
+    cases hv : B v
+    · simp only [Bool.false_eq_true, ↓reduceIte]
+      rw [sumFin_congr (g := fun _ => 0)]
+      · exact (sumFin_zero n).symm
+      · intro u; simp
+    · simp only [↓reduceIte, ← sumFin_eq_countFin]
+      apply sumFin_congr; intro u
+      rw [G.symm u v]
+      cases A u <;> cases G.adj v u <;> simp
+  rw [hl, hr, sumFin_swap]
+
+private def inImg {m n : Nat} (emb : Fin m → Fin n) (x : Fin n) : Bool :=
+  (List.finRange m).any (fun i => emb i == x)
+
+private theorem inImg_iff {m n : Nat} (emb : Fin m → Fin n) (x : Fin n) :
+    inImg emb x = true ↔ ∃ i : Fin m, emb i = x := by
+  unfold inImg
+  rw [List.any_eq_true]
+  constructor
+  · rintro ⟨i, _, hi⟩; exact ⟨i, beq_iff_eq.mp hi⟩
+  · rintro ⟨i, rfl⟩; exact ⟨i, List.mem_finRange i, by simp⟩
+
+private theorem sumFin_inj_img : ∀ {m n : Nat} (emb : Fin m → Fin n),
+    (∀ i j : Fin m, emb i = emb j → i = j) →
+    ∀ g : Fin n → Nat,
+    sumFin (fun i : Fin m => g (emb i)) = sumFin (fun x : Fin n => if inImg emb x then g x else 0)
+  | 0, n, _, _, g => by
+    simp only [sumFin]
+    rw [sumFin_congr (g := fun _ => 0)]
+    · exact (sumFin_zero n).symm
+    · intro x
+      have hf : inImg (fun i : Fin 0 => Fin.elim0 i) x = false := by
+        cases h : inImg (fun i : Fin 0 => Fin.elim0 i) x
+        · rfl
+        · obtain ⟨i, _⟩ := (inImg_iff _ x).mp h; exact Fin.elim0 i
+      have : ∀ (e : Fin 0 → Fin n), inImg e x = false := fun e => by
+        cases h : inImg e x
+        · rfl
+        · obtain ⟨i, _⟩ := (inImg_iff e x).mp h; exact Fin.elim0 i
+      simp [this]
+  | m + 1, n, emb, hinj, g => by
+    simp only [sumFin]
+    let e0 := emb ⟨0, Nat.zero_lt_succ m⟩
+    let tail : Fin m → Fin n := fun i => emb i.succ
+    have htinj : ∀ i j : Fin m, tail i = tail j → i = j := fun i j h => by
+      have := hinj i.succ j.succ h
+      exact Fin.succ_inj.mp this
+    have ih := sumFin_inj_img tail htinj g
+    rw [ih]
+    have hnot : inImg tail e0 = false := by
+      cases h : inImg tail e0
+      · rfl
+      · obtain ⟨j, hj⟩ := (inImg_iff tail e0).mp h
+        have heq := hinj j.succ ⟨0, Nat.zero_lt_succ m⟩ hj
+        exact absurd (congrArg Fin.val heq) (Nat.succ_ne_zero j.val)
+    have hcongr : sumFin (fun x : Fin n => if inImg emb x then g x else 0) =
+        sumFin (fun x : Fin n => (if inImg emb x then g x else 0)) := rfl
+    have he0_in : inImg emb e0 = true := (inImg_iff emb e0).mpr ⟨⟨0, Nat.zero_lt_succ m⟩, rfl⟩
+    have her := sumFin_erase_masked (inImg emb) g e0 he0_in
+    have htail_eq : sumFin (fun x : Fin n => if inImg emb x && (x != e0) then g x else 0) =
+        sumFin (fun x : Fin n => if inImg tail x then g x else 0) := by
+      apply sumFin_congr; intro x
+      have hiff : (inImg emb x && (x != e0)) = inImg tail x := by
+        cases h1 : (inImg emb x && (x != e0)) <;> cases h2 : inImg tail x
+        · rfl
+        · exfalso
+          obtain ⟨j, hj⟩ := (inImg_iff tail x).mp h2
+          have hx_in : inImg emb x = true := (inImg_iff emb x).mpr ⟨j.succ, hj⟩
+          have hx_ne : x ≠ e0 := fun heq => by
+            rw [heq] at hj
+            have ht : inImg tail e0 = true := (inImg_iff tail e0).mpr ⟨j, hj⟩
+            rw [ht] at hnot; exact Bool.false_ne_true hnot.symm
+          simp [hx_in, bne_iff_ne.mpr hx_ne] at h1
+        · exfalso
+          have ⟨hx_in, hx_ne⟩ := (Bool.and_eq_true _ _).mp h1
+          obtain ⟨i, hi⟩ := (inImg_iff emb x).mp hx_in
+          cases i using Fin.cases with
+          | zero =>
+            have : x = e0 := hi.symm
+            exact (bne_iff_ne.mp hx_ne) this
+          | succ j =>
+            have : inImg tail x = true := (inImg_iff tail x).mpr ⟨j, hi⟩
+            rw [this] at h2; exact Bool.false_ne_true h2.symm
+        · rfl
+      rw [hiff]
+    change g e0 + sumFin (fun x : Fin n => if inImg tail x then g x else 0) = _
+    omega
+
+private theorem countFin_inImg_eq {m n : Nat} (emb : Fin m → Fin n)
+    (hinj : ∀ i j : Fin m, emb i = emb j → i = j) :
+    countFin (inImg emb) = m := by
+  have h := sumFin_inj_img emb hinj (fun _ => 1)
+  have hl : sumFin (fun _ : Fin m => 1) = m := by rw [sumFin_const, Nat.mul_one]
+  have hr : sumFin (fun x : Fin n => if inImg emb x then 1 else 0) = countFin (inImg emb) :=
+    sumFin_eq_countFin _
+  omega
+
+private theorem inImg_eq_mask {m n : Nat} (emb : Fin m → Fin n) (mask : Fin n → Bool)
+    (hinj : ∀ i j : Fin m, emb i = emb j → i = j)
+    (hsub : ∀ i : Fin m, mask (emb i) = true)
+    (hcard : countFin mask = m) :
+    ∀ x : Fin n, inImg emb x = mask x := by
+  have hcnt := countFin_inImg_eq emb hinj
+  have hsp := countFin_split (inImg emb) mask
+  have h1 : countFin (fun x => inImg emb x && mask x) = countFin (inImg emb) := by
+    apply countFin_congr; intro x
+    cases h : inImg emb x
+    · simp
+    · obtain ⟨i, rfl⟩ := (inImg_iff emb x).mp h
+      simp [hsub i]
+  have hzero : countFin (fun x => !(inImg emb x) && mask x) = 0 := by omega
+  have hall := countFin_eq_zero_iff.mp hzero
+  intro x
+  cases hx : inImg emb x
+  · have hmx := hall x
+    simp [hx] at hmx
+    exact hmx.symm
+  · obtain ⟨i, rfl⟩ := (inImg_iff emb x).mp hx
+    exact (hsub i).symm
+
+private theorem countFin_tripleMask {n : Nat} (a b c : Fin n)
+    (hab : a ≠ b) (hbc : b ≠ c) (hac : a ≠ c) :
+    countFin (tripleMask a b c) + 3 = n := by
+  have hall := countFin_all_true n
+  have e1 := countFin_erase (fun _ : Fin n => true) a rfl
+  have e2 := countFin_erase (fun x : Fin n => true && (x != a)) b (by
+    simp [bne_iff_ne.mpr (Ne.symm hab)])
+  have e3 := countFin_erase (fun x : Fin n => true && (x != a) && (x != b)) c (by
+    simp [bne_iff_ne.mpr (Ne.symm hac), bne_iff_ne.mpr (Ne.symm hbc)])
+  have hc : countFin (tripleMask a b c) =
+      countFin (fun x : Fin n => true && (x != a) && (x != b) && (x != c)) :=
+    countFin_congr (fun x => by simp [tripleMask])
+  omega
+
+private theorem triple_img_eq_mask {n m : Nat} (hnm : m + 3 = n)
+    (a b c : Fin n) (hab : a ≠ b) (hbc : b ≠ c) (hac : a ≠ c)
+    (emb : Fin m → Fin n)
+    (hinj : ∀ i j : Fin m, emb i = emb j → i = j)
+    (havoid : ∀ i : Fin m, emb i ≠ a ∧ emb i ≠ b ∧ emb i ≠ c) :
+    ∀ x : Fin n, inImg emb x = tripleMask a b c x := by
+  have hsub : ∀ i : Fin m, tripleMask a b c (emb i) = true := fun i => by
+    have ⟨h0, h1, h2⟩ := havoid i
+    simp [tripleMask, bne_iff_ne.mpr h0, bne_iff_ne.mpr h1, bne_iff_ne.mpr h2]
+  have hcnt := countFin_tripleMask a b c hab hbc hac
+  exact inImg_eq_mask emb (tripleMask a b c) hinj hsub (by omega)
+
+private theorem filter_finRange_len : ∀ k (p : Fin k → Bool),
+    ((List.finRange k).filter p).length = countFin p
+  | 0, _ => rfl
+  | k + 1, p => by
+    have hmap : ((List.finRange k).map Fin.succ).filter p =
+        ((List.finRange k).filter (fun i => p i.succ)).map Fin.succ := by
+      rw [List.filter_map]; rfl
+    have ih := filter_finRange_len k (fun i => p i.succ)
+    rw [List.finRange_succ]
+    cases hp : p ⟨0, Nat.zero_lt_succ k⟩
+    · rw [List.filter_cons_of_neg (by simpa [Fin.zero_eta] using hp)]
+      rw [hmap, List.length_map, ih]
+      change countFin (fun i => p i.succ) = (if p ⟨0, Nat.zero_lt_succ k⟩ then 1 else 0) + countFin (fun i => p i.succ)
+      rw [hp]; simp
+    · rw [List.filter_cons_of_pos (by simpa [Fin.zero_eta] using hp)]
+      rw [List.length_cons, hmap, List.length_map, ih]
+      change countFin (fun i => p i.succ) + 1 = (if p ⟨0, Nat.zero_lt_succ k⟩ then 1 else 0) + countFin (fun i => p i.succ)
+      rw [hp]; simp [Nat.add_comm]
+
+private theorem nodup_get_inj {α : Type} : ∀ {l : List α}, l.Nodup →
+    ∀ (i j : Fin l.length), l.get i = l.get j → i = j
+  | [], _, i, _, _ => Fin.elim0 i
+  | _ :: xs, _, ⟨0, _⟩, ⟨0, _⟩, _ => rfl
+  | x :: xs, hnd, ⟨0, _⟩, ⟨j + 1, hj⟩, heq => by
+    exfalso
+    have hnot : x ∉ xs := (List.nodup_cons.mp hnd).1
+    have hmem : xs.get ⟨j, Nat.lt_of_succ_lt_succ hj⟩ ∈ xs := List.get_mem xs _
+    change x = xs.get ⟨j, Nat.lt_of_succ_lt_succ hj⟩ at heq
+    rw [← heq] at hmem; exact hnot hmem
+  | x :: xs, hnd, ⟨i + 1, hi⟩, ⟨0, _⟩, heq => by
+    exfalso
+    have hnot : x ∉ xs := (List.nodup_cons.mp hnd).1
+    have hmem : xs.get ⟨i, Nat.lt_of_succ_lt_succ hi⟩ ∈ xs := List.get_mem xs _
+    change xs.get ⟨i, Nat.lt_of_succ_lt_succ hi⟩ = x at heq
+    rw [heq] at hmem; exact hnot hmem
+  | _ :: xs, hnd, ⟨i + 1, hi⟩, ⟨j + 1, hj⟩, heq => by
+    have hxs : xs.Nodup := (List.nodup_cons.mp hnd).2
+    have hsub := nodup_get_inj hxs ⟨i, Nat.lt_of_succ_lt_succ hi⟩ ⟨j, Nat.lt_of_succ_lt_succ hj⟩ heq
+    exact Fin.ext (congrArg (fun z : Fin xs.length => z.val + 1) hsub)
+
+private theorem exists_triple_complement {n m : Nat} (hnm : m + 3 = n)
+    (a b c : Fin n) (hab : a ≠ b) (hbc : b ≠ c) (hac : a ≠ c) :
+    ∃ emb : Fin m → Fin n,
+      (∀ i j : Fin m, emb i = emb j → i = j) ∧
+      (∀ i : Fin m, emb i ≠ a ∧ emb i ≠ b ∧ emb i ≠ c) := by
+  let l := (List.finRange n).filter (tripleMask a b c)
+  have hnd : l.Nodup := (List.nodup_finRange n).filter _
+  have hlen : l.length = m := by
+    have := filter_finRange_len n (tripleMask a b c)
+    have hcm := countFin_tripleMask a b c hab hbc hac
+    change ((List.finRange n).filter (tripleMask a b c)).length = m
+    omega
+  refine ⟨fun i => l.get ⟨i.val, by omega⟩, ?_, ?_⟩
+  · intro i j hij
+    have hidx := nodup_get_inj hnd ⟨i.val, by omega⟩ ⟨j.val, by omega⟩ hij
+    exact Fin.ext (congrArg (fun z : Fin l.length => z.val) hidx)
+  · intro i
+    have hmem : l.get ⟨i.val, by omega⟩ ∈ l := List.get_mem _ _
+    have hm := (List.mem_filter.mp hmem).2
+    simp only [tripleMask, Bool.and_eq_true, bne_iff_ne] at hm
+    exact ⟨hm.1.1, hm.1.2, hm.2⟩
+
+private theorem deg_induce_eq_triple {n m : Nat} (hnm : m + 3 = n)
+    (G : FinGraph n) (a b c : Fin n) (hab : a ≠ b) (hbc : b ≠ c) (hac : a ≠ c)
+    (emb : Fin m → Fin n)
+    (hinj : ∀ i j : Fin m, emb i = emb j → i = j)
+    (havoid : ∀ i : Fin m, emb i ≠ a ∧ emb i ≠ b ∧ emb i ≠ c)
+    (i : Fin m) :
+    deg (induce G emb) i = degIn G (tripleMask a b c) (emb i) := by
+  have heq := triple_img_eq_mask hnm a b c hab hbc hac emb hinj havoid
+  have hs := sumFin_inj_img emb hinj (fun x => if G.adj (emb i) x then 1 else 0)
+  have hl : deg (induce G emb) i = sumFin (fun j : Fin m => if G.adj (emb i) (emb j) then 1 else 0) :=
+    (sumFin_eq_countFin _).symm
+  have hr : sumFin (fun x : Fin n => if inImg emb x then (if G.adj (emb i) x then 1 else 0) else 0) =
+      degIn G (tripleMask a b c) (emb i) := by
+    unfold degIn; rw [← sumFin_eq_countFin]
+    apply sumFin_congr; intro x
+    rw [heq x]
+    cases tripleMask a b c x <;> cases G.adj (emb i) x <;> simp
+  omega
+
+private theorem triple_edge_split_gen {n m : Nat} (hnm : m + 3 = n)
+    (G : FinGraph n) (a b c : Fin n) (htrip : IsIndepTriple G a b c)
+    (emb : Fin m → Fin n)
+    (hinj : ∀ i j : Fin m, emb i = emb j → i = j)
+    (havoid : ∀ i : Fin m, emb i ≠ a ∧ emb i ≠ b ∧ emb i ≠ c) :
+    edgeCount G = edgeCount (induce G emb) + deg G a + deg G b + deg G c := by
+  obtain ⟨hab, hbc, hac, hnab, hnbc, hnac⟩ := htrip
+  have heq := triple_img_eq_mask hnm a b c hab hbc hac emb hinj havoid
+  have hs_all : sumFin (fun i : Fin m => deg G (emb i)) + deg G a + deg G b + deg G c = edgeCount2 G := by
+    have hs1 := sumFin_inj_img emb hinj (fun x => deg G x)
+    have hcon : sumFin (fun x : Fin n => if inImg emb x then deg G x else 0) =
+        sumFin (fun x : Fin n => if tripleMask a b c x then deg G x else 0) :=
+      sumFin_congr (fun x => by rw [heq x])
+    have e_c := sumFin_erase_masked (fun x : Fin n => x != a && x != b) (deg G) c
+      (by simp [bne_iff_ne.mpr (Ne.symm hac), bne_iff_ne.mpr (Ne.symm hbc)])
+    have e_b := sumFin_erase_masked (fun x : Fin n => x != a) (deg G) b
+      (by simp [bne_iff_ne.mpr (Ne.symm hab)])
+    have e_a := sumFin_erase (deg G) a
+    have hm : sumFin (fun x : Fin n => if tripleMask a b c x then deg G x else 0) =
+        sumFin (fun x : Fin n => if (x != a && x != b) && (x != c) then deg G x else 0) :=
+      sumFin_congr (fun x => by simp [tripleMask])
+    change sumFin (fun i : Fin m => deg G (emb i)) = _ at hs1
+    have heq2 : edgeCount2 G = sumFin (deg G) := rfl
+    rw [heq2, hs1, hcon, hm]; omega
+  have hsum_drop : sumFin (fun i : Fin m => deg G (emb i)) =
+      edgeCount2 (induce G emb) + deg G a + deg G b + deg G c := by
+    have hd : sumFin (fun i : Fin m => deg G (emb i)) =
+        sumFin (fun i : Fin m =>
+          (deg (induce G emb) i + (if G.adj (emb i) a then 1 else 0)) +
+          ((if G.adj (emb i) b then 1 else 0) + (if G.adj (emb i) c then 1 else 0))) := by
+      apply sumFin_congr; intro i
+      have h1 := degIn_triple_drop G a b c (emb i) hab hbc hac
+      have h2 := deg_induce_eq_triple hnm G a b c hab hbc hac emb hinj havoid i
+      omega
+    rw [hd, sumFin_add, sumFin_add, sumFin_add]
+    have hdeg_hit : ∀ w : Fin n, G.adj w a = false → G.adj w b = false → G.adj w c = false →
+        sumFin (fun i : Fin m => if G.adj (emb i) w then 1 else 0) = deg G w := by
+      intro w ha0 hb0 hc0
+      rw [sumFin_inj_img emb hinj (fun x => if G.adj x w then 1 else 0)]
+      have hc : sumFin (fun x : Fin n => if inImg emb x then (if G.adj x w then 1 else 0) else 0) =
+          sumFin (fun x : Fin n => if G.adj w x then 1 else 0) := by
+        apply sumFin_congr; intro x
+        rw [heq x, G.symm x w]
+        by_cases hxa : x = a
+        · subst hxa; simp [tripleMask, ha0]
+        · by_cases hxb : x = b
+          · subst hxb; simp [tripleMask, hb0]
+          · by_cases hxc : x = c
+            · subst hxc; simp [tripleMask, hc0]
+            · simp [tripleMask, bne_iff_ne.mpr hxa, bne_iff_ne.mpr hxb, bne_iff_ne.mpr hxc]
+      rw [hc, sumFin_eq_countFin]; rfl
+    have ha_s := hdeg_hit a (G.loopless a) hnab hnac
+    have hb_s := hdeg_hit b (by rw [G.symm]; exact hnab) (G.loopless b) hnbc
+    have hc_s := hdeg_hit c (by rw [G.symm]; exact hnac) (by rw [G.symm]; exact hnbc) (G.loopless c)
+    rw [ha_s, hb_s, hc_s]
+    change (sumFin (fun i => deg (induce G emb) i) + deg G a) + (deg G b + deg G c) =
+      sumFin (fun i => deg (induce G emb) i) + deg G a + deg G b + deg G c
+    omega
+  have heG_even := even_edgeCount2 G
+  have heH_even := even_edgeCount2 (induce G emb)
+  unfold edgeCount
+  omega
+
+/-- Minimum degree bound for any `k`-vertex-critical graph (`k ≥ 1`): `∀ u, k - 1 ≤ deg G u`. -/
+theorem min_deg_ge_of_vertex_critical {n k : Nat} {G : FinGraph n}
+    (hcrit : VertexCritical G k) (_hk : 1 ≤ k) (u : Fin n) :
+    k - 1 ≤ deg G u := by
+  by_cases hlt : deg G u < k - 1
+  · exfalso
+    obtain ⟨c, hc⟩ := hcrit.2 u
+    have hused_le : countFin (fun col : Fin (k - 1) =>
+        (List.finRange n).any (fun v => G.adj u v && (c v == col))) ≤ deg G u := by
+      have aux : ∀ l : List (Fin n),
+          countFin (fun col : Fin (k - 1) => l.any (fun v => G.adj u v && (c v == col))) ≤
+          (l.filter (fun v => G.adj u v)).length := by
+        intro l
+        induction l with
+        | nil =>
+          simp only [List.any_nil, List.filter_nil, List.length_nil]
+          have hz := countFin_eq_zero_iff.mpr (fun _ : Fin (k - 1) => rfl)
+          omega
+        | cons x xs ih =>
+          cases hx : G.adj u x
+          · simp only [List.any_cons, hx, Bool.false_and, Bool.false_or, List.filter_cons,
+              Bool.false_eq_true, ↓reduceIte]
+            exact ih
+          · simp only [List.any_cons, hx, Bool.true_and, List.filter_cons, ↓reduceIte,
+              List.length_cons]
+            have hstep : countFin (fun col : Fin (k - 1) =>
+                (c x == col) || xs.any (fun v => G.adj u v && (c v == col))) ≤
+                countFin (fun col : Fin (k - 1) => xs.any (fun v => G.adj u v && (c v == col))) + 1 := by
+              have hsp := countFin_split (fun col : Fin (k - 1) => col == c x)
+                (fun col => (c x == col) || xs.any (fun v => G.adj u v && (c v == col)))
+              have hleft : countFin (fun col : Fin (k - 1) =>
+                  (col == c x) && ((c x == col) || xs.any (fun v => G.adj u v && (c v == col)))) ≤ 1 := by
+                have := countFin_le_of_imp
+                  (fun col : Fin (k - 1) => (col == c x) && ((c x == col) || xs.any (fun v => G.adj u v && (c v == col))))
+                  (fun col => col == c x)
+                  (fun col h => (Bool.and_eq_true _ _).mp h |>.1)
+                rw [countFin_singleton] at this; exact this
+              have hright : countFin (fun col : Fin (k - 1) =>
+                  !(col == c x) && ((c x == col) || xs.any (fun v => G.adj u v && (c v == col)))) ≤
+                  countFin (fun col : Fin (k - 1) => xs.any (fun v => G.adj u v && (c v == col))) := by
+                apply countFin_le_of_imp; intro col h
+                have ⟨hne, hor⟩ := (Bool.and_eq_true _ _).mp h
+                rcases (Bool.or_eq_true _ _).mp hor with heq | hxs
+                · exfalso
+                  have hcx : col = c x := (beq_iff_eq.mp heq).symm
+                  simp [hcx] at hne
+                · exact hxs
+              omega
+            omega
+      have hlen : ((List.finRange n).filter (fun v => G.adj u v)).length = deg G u := by
+        unfold deg
+        exact filter_finRange_len n (fun v => G.adj u v)
+      have := aux (List.finRange n)
+      omega
+    obtain ⟨col0, hcol0⟩ := exists_false_of_countFin_lt
+      (fun col : Fin (k - 1) => (List.finRange n).any (fun v => G.adj u v && (c v == col))) (by omega)
+    apply hcrit.1
+    refine ⟨fun z => if z = u then col0 else c z, ?_⟩
+    intro a b hab
+    by_cases ha : a = u <;> by_cases hb : b = u
+    · subst ha; subst hb; rw [G.loopless] at hab; exact absurd hab (by decide)
+    · subst ha; simp only [↓reduceIte, hb]
+      intro heq
+      have htrue : (G.adj a b && (c b == col0)) = true := by simp [hab, heq.symm]
+      have hany : (List.finRange n).any (fun v => G.adj a v && (c v == col0)) = true :=
+        List.any_eq_true.mpr ⟨b, List.mem_finRange b, htrue⟩
+      rw [hany] at hcol0; exact Bool.false_ne_true hcol0.symm
+    · subst hb; simp only [ha, ↓reduceIte]
+      intro heq
+      have hua : G.adj b a = true := by rw [G.symm]; exact hab
+      have htrue : (G.adj b a && (c a == col0)) = true := by simp [hua, heq]
+      have hany : (List.finRange n).any (fun v => G.adj b v && (c v == col0)) = true :=
+        List.any_eq_true.mpr ⟨a, List.mem_finRange a, htrue⟩
+      rw [hany] at hcol0; exact Bool.false_ne_true hcol0.symm
+    · simp only [ha, hb, ↓reduceIte]
+      exact hc a b (bne_iff_ne.mpr ha) (bne_iff_ne.mpr hb) hab
+  · omega
+
+theorem graph_induce_deg_eq {emb : Fin 17 → Fin 20} {v0 v1 v2 : Fin 20}
+    (G : FinGraph 20) (htrip : IsIndepTriple G v0 v1 v2)
+    (hemb : IsTripleComplement v0 v1 v2 emb) (i : Fin 17) :
+    deg (induce G emb) i = degIn G (tripleMask v0 v1 v2) (emb i) :=
+  deg_induce_eq_triple rfl G v0 v1 v2 htrip.1 htrip.2.1 htrip.2.2.1 emb hemb.1 hemb.2 i
+
+theorem graph_triple_edge_split {emb : Fin 17 → Fin 20} {v0 v1 v2 : Fin 20}
+    (G : FinGraph 20) (htrip : IsIndepTriple G v0 v1 v2)
+    (hemb : IsTripleComplement v0 v1 v2 emb) :
+    edgeCount G = edgeCount (induce G emb) + deg G v0 + deg G v1 + deg G v2 :=
+  triple_edge_split_gen rfl G v0 v1 v2 htrip emb hemb.1 hemb.2
+
+theorem graph_triple_edge_split17 {emb : Fin 14 → Fin 17} {w0 w1 w2 : Fin 17}
+    (H : FinGraph 17) (htrip : IsIndepTriple H w0 w1 w2)
+    (hemb : IsTripleComplement17 w0 w1 w2 emb) :
+    edgeCount H = edgeCount (induce H emb) + deg H w0 + deg H w1 + deg H w2 :=
+  triple_edge_split_gen rfl H w0 w1 w2 htrip emb hemb.1 hemb.2
+
+theorem graph_H_min_deg_8 {G : FinGraph 20} {v0 v1 v2 : Fin 20} {emb : Fin 17 → Fin 20}
+    (hE1 : SatisfiesCorE1 G) (htrip : IsIndepTriple G v0 v1 v2)
+    (hemb : IsTripleComplement v0 v1 v2 emb) (i : Fin 17) :
+    8 ≤ deg (induce G emb) i := by
+  rw [graph_induce_deg_eq G htrip hemb i]
+  have ⟨h0, h1, h2⟩ := hemb.2 i
+  exact hE1 v0 v1 v2 htrip (emb i) h0 h1 h2
+
+/-! ## Bucket 1: Graph-Level `C_5`-Homomorphism, `CANON_26`, and `F.2(1)` Bridges -/
+
+theorem coC5Hom_parts_sum_17 (f : Fin 17 → Fin 5) :
+    let (n0, n1, n2, n3, n4) := homParts f
+    n0 + n1 + n2 + n3 + n4 = 17 := by
+  dsimp [homParts, partSize]
+  have hc : ∀ v : Fin 17,
+      (if f v == ⟨0, by decide⟩ then 1 else 0) +
+      (if f v == ⟨1, by decide⟩ then 1 else 0) +
+      (if f v == ⟨2, by decide⟩ then 1 else 0) +
+      (if f v == ⟨3, by decide⟩ then 1 else 0) +
+      (if f v == ⟨4, by decide⟩ then 1 else 0) = 1 := by
+    intro v
+    have hfv : (f v).val = 0 ∨ (f v).val = 1 ∨ (f v).val = 2 ∨ (f v).val = 3 ∨ (f v).val = 4 := by
+      have := (f v).isLt; omega
+    rcases hfv with h | h | h | h | h
+    · rw [show f v = ⟨0, by decide⟩ from Fin.ext h]; decide
+    · rw [show f v = ⟨1, by decide⟩ from Fin.ext h]; decide
+    · rw [show f v = ⟨2, by decide⟩ from Fin.ext h]; decide
+    · rw [show f v = ⟨3, by decide⟩ from Fin.ext h]; decide
+    · rw [show f v = ⟨4, by decide⟩ from Fin.ext h]; decide
+  rw [← sumFin_eq_countFin, ← sumFin_eq_countFin, ← sumFin_eq_countFin,
+      ← sumFin_eq_countFin, ← sumFin_eq_countFin]
+  rw [← sumFin_add, ← sumFin_add, ← sumFin_add, ← sumFin_add]
+  exact (sumFin_congr hc).trans (sumFin_const 17 1)
+
+private theorem pick_from_countFin_pos {n : Nat} {p : Fin n → Bool} (h : 1 ≤ countFin p) :
+    ∃ a : Fin n, p a = true ∧ countFin (fun x => p x && (x != a)) + 1 = countFin p := by
+  obtain ⟨a, ha⟩ := exists_of_countFin_pos (by omega : 0 < countFin p)
+  exact ⟨a, ha, countFin_erase p a ha⟩
+
+private theorem exists_9_distinct {n : Nat} (p : Fin n → Bool) (h : 9 ≤ countFin p) :
+    ∃ a0 a1 a2 a3 a4 a5 a6 a7 a8 : Fin n,
+      p a0 = true ∧ p a1 = true ∧ p a2 = true ∧ p a3 = true ∧ p a4 = true ∧
+      p a5 = true ∧ p a6 = true ∧ p a7 = true ∧ p a8 = true ∧
+      a0 ≠ a1 ∧ a0 ≠ a2 ∧ a0 ≠ a3 ∧ a0 ≠ a4 ∧ a0 ≠ a5 ∧ a0 ≠ a6 ∧ a0 ≠ a7 ∧ a0 ≠ a8 ∧
+      a1 ≠ a2 ∧ a1 ≠ a3 ∧ a1 ≠ a4 ∧ a1 ≠ a5 ∧ a1 ≠ a6 ∧ a1 ≠ a7 ∧ a1 ≠ a8 ∧
+      a2 ≠ a3 ∧ a2 ≠ a4 ∧ a2 ≠ a5 ∧ a2 ≠ a6 ∧ a2 ≠ a7 ∧ a2 ≠ a8 ∧
+      a3 ≠ a4 ∧ a3 ≠ a5 ∧ a3 ≠ a6 ∧ a3 ≠ a7 ∧ a3 ≠ a8 ∧
+      a4 ≠ a5 ∧ a4 ≠ a6 ∧ a4 ≠ a7 ∧ a4 ≠ a8 ∧
+      a5 ≠ a6 ∧ a5 ≠ a7 ∧ a5 ≠ a8 ∧
+      a6 ≠ a7 ∧ a6 ≠ a8 ∧
+      a7 ≠ a8 := by
+  obtain ⟨a0, h0, c0⟩ := pick_from_countFin_pos (p := p) (by omega)
+  obtain ⟨a1, h1, c1⟩ := pick_from_countFin_pos (p := fun x => p x && (x != a0)) (by omega)
+  obtain ⟨a2, h2, c2⟩ := pick_from_countFin_pos (p := fun x => p x && (x != a0) && (x != a1)) (by omega)
+  obtain ⟨a3, h3, c3⟩ := pick_from_countFin_pos (p := fun x => p x && (x != a0) && (x != a1) && (x != a2)) (by omega)
+  obtain ⟨a4, h4, c4⟩ := pick_from_countFin_pos (p := fun x => p x && (x != a0) && (x != a1) && (x != a2) && (x != a3)) (by omega)
+  obtain ⟨a5, h5, c5⟩ := pick_from_countFin_pos (p := fun x => p x && (x != a0) && (x != a1) && (x != a2) && (x != a3) && (x != a4)) (by omega)
+  obtain ⟨a6, h6, c6⟩ := pick_from_countFin_pos (p := fun x => p x && (x != a0) && (x != a1) && (x != a2) && (x != a3) && (x != a4) && (x != a5)) (by omega)
+  obtain ⟨a7, h7, c7⟩ := pick_from_countFin_pos (p := fun x => p x && (x != a0) && (x != a1) && (x != a2) && (x != a3) && (x != a4) && (x != a5) && (x != a6)) (by omega)
+  obtain ⟨a8, h8, _⟩ := pick_from_countFin_pos (p := fun x => p x && (x != a0) && (x != a1) && (x != a2) && (x != a3) && (x != a4) && (x != a5) && (x != a6) && (x != a7)) (by omega)
+  simp only [Bool.and_eq_true, bne_iff_ne] at h1 h2 h3 h4 h5 h6 h7 h8
+  exact ⟨a0, a1, a2, a3, a4, a5, a6, a7, a8,
+    h0, h1.1, h2.1.1, h3.1.1.1, h4.1.1.1.1, h5.1.1.1.1.1, h6.1.1.1.1.1.1,
+    h7.1.1.1.1.1.1.1, h8.1.1.1.1.1.1.1.1,
+    h1.2.symm, h2.1.2.symm, h3.1.1.2.symm, h4.1.1.1.2.symm, h5.1.1.1.1.2.symm,
+    h6.1.1.1.1.1.2.symm, h7.1.1.1.1.1.1.2.symm, h8.1.1.1.1.1.1.1.2.symm,
+    h2.2.symm, h3.1.2.symm, h4.1.1.2.symm, h5.1.1.1.2.symm, h6.1.1.1.1.2.symm,
+    h7.1.1.1.1.1.2.symm, h8.1.1.1.1.1.1.2.symm,
+    h3.2.symm, h4.1.2.symm, h5.1.1.2.symm, h6.1.1.1.2.symm, h7.1.1.1.1.2.symm,
+    h8.1.1.1.1.1.2.symm,
+    h4.2.symm, h5.1.2.symm, h6.1.1.2.symm, h7.1.1.1.2.symm, h8.1.1.1.1.2.symm,
+    h5.2.symm, h6.1.2.symm, h7.1.1.2.symm, h8.1.1.1.2.symm,
+    h6.2.symm, h7.1.2.symm, h8.1.1.2.symm,
+    h7.2.symm, h8.1.2.symm,
+    h8.2.symm⟩
+
+private theorem c5Adj_nonadj_pair (r : Fin 5) :
+    let r2 : Fin 5 := ⟨(r.val + 2) % 5, Nat.mod_lt _ (by decide)⟩
+    r ≠ r2 ∧ c5Adj r r = false ∧ c5Adj r2 r2 = false ∧ c5Adj r r2 = false ∧ c5Adj r2 r = false := by
+  have hr : r.val = 0 ∨ r.val = 1 ∨ r.val = 2 ∨ r.val = 3 ∨ r.val = 4 := by
+    have := r.isLt; omega
+  rcases hr with h | h | h | h | h
+  · rw [show r = ⟨0, by decide⟩ from Fin.ext h]; decide
+  · rw [show r = ⟨1, by decide⟩ from Fin.ext h]; decide
+  · rw [show r = ⟨2, by decide⟩ from Fin.ext h]; decide
+  · rw [show r = ⟨3, by decide⟩ from Fin.ext h]; decide
+  · rw [show r = ⟨4, by decide⟩ from Fin.ext h]; decide
+
+theorem coC5Hom_pair_le_8 {H : FinGraph 17} {f : Fin 17 → Fin 5}
+    (hhom : IsCoC5Hom H f) (hcf : CliqueFree9 H) (r : Fin 5) :
+    partSize f r + partSize f ⟨(r.val + 2) % 5, Nat.mod_lt _ (by decide)⟩ ≤ 8 := by
+  let r2 : Fin 5 := ⟨(r.val + 2) % 5, Nat.mod_lt _ (by decide)⟩
+  obtain ⟨hne, ha, hb, hab, hba⟩ := c5Adj_nonadj_pair r
+  let S : Fin 17 → Bool := fun v => (f v == r) || (f v == r2)
+  have hcnt : countFin S = partSize f r + partSize f r2 := by
+    unfold partSize
+    have hsp := countFin_split (fun v => f v == r) S
+    have h1 : countFin (fun v => (f v == r) && S v) = countFin (fun v => f v == r) :=
+      countFin_congr (fun v => by dsimp [S]; cases (f v == r) <;> simp)
+    have h2 : countFin (fun v => !(f v == r) && S v) = countFin (fun v => f v == r2) := by
+      apply countFin_congr; intro v
+      cases h1' : (f v == r) <;> cases h2' : (f v == r2) <;> simp [S, h1', h2']
+      have := (beq_iff_eq.mp h1').symm.trans (beq_iff_eq.mp h2')
+      exact absurd this hne
+    omega
+  have hadjS : ∀ u v : Fin 17, u ≠ v → S u = true → S v = true → H.adj u v = true := by
+    intro u v huv hu hv
+    cases h : H.adj u v
+    · exfalso
+      have hc5 := hhom u v huv h
+      rcases (Bool.or_eq_true _ _).mp hu with h1 | h1 <;>
+      rcases (Bool.or_eq_true _ _).mp hv with h2 | h2
+      · rw [beq_iff_eq.mp h1, beq_iff_eq.mp h2, ha] at hc5; exact Bool.false_ne_true hc5
+      · rw [beq_iff_eq.mp h1, beq_iff_eq.mp h2, hab] at hc5; exact Bool.false_ne_true hc5
+      · rw [beq_iff_eq.mp h1, beq_iff_eq.mp h2, hba] at hc5; exact Bool.false_ne_true hc5
+      · rw [beq_iff_eq.mp h1, beq_iff_eq.mp h2, hb] at hc5; exact Bool.false_ne_true hc5
+    · rfl
+  by_cases hge : 9 ≤ partSize f r + partSize f r2
+  · exfalso
+    obtain ⟨a0, a1, a2, a3, a4, a5, a6, a7, a8,
+      p0, p1, p2, p3, p4, p5, p6, p7, p8,
+      n01, n02, n03, n04, n05, n06, n07, n08,
+      n12, n13, n14, n15, n16, n17, n18,
+      n23, n24, n25, n26, n27, n28,
+      n34, n35, n36, n37, n38,
+      n45, n46, n47, n48,
+      n56, n57, n58,
+      n67, n68, n78⟩ := exists_9_distinct S (by omega)
+    exact hcf ⟨a0, a1, a2, a3, a4, a5, a6, a7, a8,
+      n01, n02, n03, n04, n05, n06, n07, n08,
+      n12, n13, n14, n15, n16, n17, n18,
+      n23, n24, n25, n26, n27, n28,
+      n34, n35, n36, n37, n38,
+      n45, n46, n47, n48,
+      n56, n57, n58, n67, n68, n78,
+      hadjS _ _ n01 p0 p1, hadjS _ _ n02 p0 p2, hadjS _ _ n03 p0 p3, hadjS _ _ n04 p0 p4,
+      hadjS _ _ n05 p0 p5, hadjS _ _ n06 p0 p6, hadjS _ _ n07 p0 p7, hadjS _ _ n08 p0 p8,
+      hadjS _ _ n12 p1 p2, hadjS _ _ n13 p1 p3, hadjS _ _ n14 p1 p4, hadjS _ _ n15 p1 p5,
+      hadjS _ _ n16 p1 p6, hadjS _ _ n17 p1 p7, hadjS _ _ n18 p1 p8,
+      hadjS _ _ n23 p2 p3, hadjS _ _ n24 p2 p4, hadjS _ _ n25 p2 p5, hadjS _ _ n26 p2 p6,
+      hadjS _ _ n27 p2 p7, hadjS _ _ n28 p2 p8,
+      hadjS _ _ n34 p3 p4, hadjS _ _ n35 p3 p5, hadjS _ _ n36 p3 p6, hadjS _ _ n37 p3 p7,
+      hadjS _ _ n38 p3 p8,
+      hadjS _ _ n45 p4 p5, hadjS _ _ n46 p4 p6, hadjS _ _ n47 p4 p7, hadjS _ _ n48 p4 p8,
+      hadjS _ _ n56 p5 p6, hadjS _ _ n57 p5 p7, hadjS _ _ n58 p5 p8,
+      hadjS _ _ n67 p6 p7, hadjS _ _ n68 p6 p8, hadjS _ _ n78 p7 p8⟩
+  · exact Nat.le_of_not_lt (fun h => hge (Nat.succ_le_of_lt h))
+
+theorem coC5Hom_canon_mem_26 {H : FinGraph 17} {f : Fin 17 → Fin 5}
+    (hhom : IsCoC5Hom H f) (hcf : CliqueFree9 H) :
+    canon5 (homParts f) ∈ CANON_26 := by
+  have hsum := coC5Hom_parts_sum_17 f
+  have h02 := coC5Hom_pair_le_8 hhom hcf ⟨0, by decide⟩
+  have h13 := coC5Hom_pair_le_8 hhom hcf ⟨1, by decide⟩
+  have h24 := coC5Hom_pair_le_8 hhom hcf ⟨2, by decide⟩
+  have h30 := coC5Hom_pair_le_8 hhom hcf ⟨3, by decide⟩
+  have h41 := coC5Hom_pair_le_8 hhom hcf ⟨4, by decide⟩
+  dsimp [homParts] at hsum ⊢
+  exact lemma_G2_exact_26_blowups hsum h02 h13 h24 h30 h41
+
+theorem coC5Hom_edge_ge_min {H : FinGraph 17} {f : Fin 17 → Fin 5}
+    (hhom : IsCoC5Hom H f) :
+    136 ≤ edgeCount H + blowupEdgeT (homParts f) := by
+  have hrow : ∀ u : Fin 17,
+      16 ≤ deg H u +
+        partSize f ⟨(f u).val.succ % 5, Nat.mod_lt _ (by decide)⟩ +
+        partSize f ⟨((f u).val + 4) % 5, Nat.mod_lt _ (by decide)⟩ := by
+    intro u
+    have hcomp := countFin_complement (fun v => H.adj u v)
+    have hself : !(H.adj u u) = true := by simp [H.loopless]
+    have her := countFin_erase (fun v => !(H.adj u v)) u hself
+    let p1 : Fin 5 := ⟨(f u).val.succ % 5, Nat.mod_lt _ (by decide)⟩
+    let p2 : Fin 5 := ⟨((f u).val + 4) % 5, Nat.mod_lt _ (by decide)⟩
+    have hle_sum : countFin (fun v => !(H.adj u v) && (v != u)) ≤
+        countFin (fun v => (f v == p1) || (f v == p2)) := by
+      apply countFin_le_of_imp; intro v hv
+      have ⟨hnadj, hne⟩ := (Bool.and_eq_true _ _).mp hv
+      have hfalse : H.adj u v = false := by cases h : H.adj u v <;> simp_all
+      have hc5 := hhom u v (bne_iff_ne.mp hne).symm hfalse
+      have hfu : (f u).val = 0 ∨ (f u).val = 1 ∨ (f u).val = 2 ∨ (f u).val = 3 ∨ (f u).val = 4 := by
+        have := (f u).isLt; omega
+      have hfv : (f v).val = 0 ∨ (f v).val = 1 ∨ (f v).val = 2 ∨ (f v).val = 3 ∨ (f v).val = 4 := by
+        have := (f v).isLt; omega
+      rcases hfu with h1 | h1 | h1 | h1 | h1 <;> rcases hfv with h2 | h2 | h2 | h2 | h2 <;>
+        (simp only [c5Adj, p1, p2, h1, h2, Nat.succ_eq_add_one, Bool.or_eq_true, beq_iff_eq] at hc5 ⊢;
+         first | exact (by decide) | (exfalso; simp only [Fin.ext_iff] at hc5; omega)
+               | (left; apply Fin.ext; dsimp; omega) | (right; apply Fin.ext; dsimp; omega))
+    have hor_le : countFin (fun v => (f v == p1) || (f v == p2)) ≤ partSize f p1 + partSize f p2 := by
+      unfold partSize
+      have hsp := countFin_split (fun v => f v == p1) (fun v => (f v == p1) || (f v == p2))
+      have h1 : countFin (fun v => (f v == p1) && ((f v == p1) || (f v == p2))) =
+          countFin (fun v => f v == p1) := countFin_congr (fun v => by cases (f v == p1) <;> simp)
+      have h2 : countFin (fun v => !(f v == p1) && ((f v == p1) || (f v == p2))) ≤
+          countFin (fun v => f v == p2) :=
+        countFin_le_of_imp _ _ (fun v h => by
+          cases h1' : (f v == p1) <;> cases h2' : (f v == p2) <;> simp [h1', h2'] at h ⊢)
+      omega
+    have hcomp' : deg H u + countFin (fun v => !(H.adj u v)) = 17 := hcomp
+    have hself' : countFin (fun v => !(H.adj u v) && (v != u)) + 1 = countFin (fun v => !(H.adj u v)) := her
+    have hle' : countFin (fun v => !(H.adj u v) && (v != u)) ≤ partSize f p1 + partSize f p2 :=
+      Nat.le_trans hle_sum hor_le
+    change 16 ≤ deg H u + partSize f p1 + partSize f p2
+    omega
+  have hsum := sumFin_le_of_le hrow
+  rw [sumFin_const, sumFin_add, sumFin_add] at hsum
+  have hpart_sum :
+      sumFin (fun u : Fin 17 => partSize f ⟨(f u).val.succ % 5, Nat.mod_lt _ (by decide)⟩) +
+      sumFin (fun u : Fin 17 => partSize f ⟨((f u).val + 4) % 5, Nat.mod_lt _ (by decide)⟩) =
+      2 * blowupEdgeT (homParts f) := by
+    have hstep : ∀ g : Fin 5 → Nat,
+        sumFin (fun u : Fin 17 => g (f u)) =
+        partSize f ⟨0, by decide⟩ * g ⟨0, by decide⟩ +
+        partSize f ⟨1, by decide⟩ * g ⟨1, by decide⟩ +
+        partSize f ⟨2, by decide⟩ * g ⟨2, by decide⟩ +
+        partSize f ⟨3, by decide⟩ * g ⟨3, by decide⟩ +
+        partSize f ⟨4, by decide⟩ * g ⟨4, by decide⟩ := by
+      intro g
+      have hmul : ∀ (r : Fin 5),
+          sumFin (fun u : Fin 17 => if f u == r then g r else 0) = partSize f r * g r := by
+        intro r
+        have aux : ∀ k (p : Fin k → Bool) (c : Nat),
+            sumFin (fun i : Fin k => if p i then c else 0) = countFin p * c := by
+          intro k; induction k with
+          | zero => intro _ _; simp [sumFin, countFin]
+          | succ k ih =>
+            intro p c
+            simp only [sumFin, countFin, ih]
+            cases p ⟨0, Nat.zero_lt_succ k⟩ <;> simp [Nat.add_mul] <;> omega
+        exact aux 17 (fun u => f u == r) (g r)
+      rw [← hmul ⟨0, by decide⟩, ← hmul ⟨1, by decide⟩, ← hmul ⟨2, by decide⟩,
+          ← hmul ⟨3, by decide⟩, ← hmul ⟨4, by decide⟩]
+      rw [← sumFin_add, ← sumFin_add, ← sumFin_add, ← sumFin_add]
+      apply sumFin_congr; intro u
+      have hfv : (f u).val = 0 ∨ (f u).val = 1 ∨ (f u).val = 2 ∨ (f u).val = 3 ∨ (f u).val = 4 := by
+        have := (f u).isLt; omega
+      rcases hfv with h | h | h | h | h
+      · rw [show f u = ⟨0, by decide⟩ from Fin.ext h]; simp
+      · rw [show f u = ⟨1, by decide⟩ from Fin.ext h]; simp
+      · rw [show f u = ⟨2, by decide⟩ from Fin.ext h]; simp
+      · rw [show f u = ⟨3, by decide⟩ from Fin.ext h]; simp
+      · rw [show f u = ⟨4, by decide⟩ from Fin.ext h]; simp
+    rw [hstep (fun r => partSize f ⟨r.val.succ % 5, Nat.mod_lt _ (by decide)⟩),
+        hstep (fun r => partSize f ⟨(r.val + 4) % 5, Nat.mod_lt _ (by decide)⟩)]
+    dsimp [homParts, blowupEdgeT]
+    change
+      partSize f ⟨0, by decide⟩ * partSize f ⟨1, by decide⟩ +
+      partSize f ⟨1, by decide⟩ * partSize f ⟨2, by decide⟩ +
+      partSize f ⟨2, by decide⟩ * partSize f ⟨3, by decide⟩ +
+      partSize f ⟨3, by decide⟩ * partSize f ⟨4, by decide⟩ +
+      partSize f ⟨4, by decide⟩ * partSize f ⟨0, by decide⟩ +
+      (partSize f ⟨0, by decide⟩ * partSize f ⟨4, by decide⟩ +
+       partSize f ⟨1, by decide⟩ * partSize f ⟨0, by decide⟩ +
+       partSize f ⟨2, by decide⟩ * partSize f ⟨1, by decide⟩ +
+       partSize f ⟨3, by decide⟩ * partSize f ⟨2, by decide⟩ +
+       partSize f ⟨4, by decide⟩ * partSize f ⟨3, by decide⟩) =
+      2 * (partSize f ⟨0, by decide⟩ * partSize f ⟨1, by decide⟩ +
+           partSize f ⟨1, by decide⟩ * partSize f ⟨2, by decide⟩ +
+           partSize f ⟨2, by decide⟩ * partSize f ⟨3, by decide⟩ +
+           partSize f ⟨3, by decide⟩ * partSize f ⟨4, by decide⟩ +
+           partSize f ⟨4, by decide⟩ * partSize f ⟨0, by decide⟩)
+    rw [Nat.mul_comm (partSize f ⟨1, by decide⟩) (partSize f ⟨0, by decide⟩),
+        Nat.mul_comm (partSize f ⟨2, by decide⟩) (partSize f ⟨1, by decide⟩),
+        Nat.mul_comm (partSize f ⟨3, by decide⟩) (partSize f ⟨2, by decide⟩),
+        Nat.mul_comm (partSize f ⟨4, by decide⟩) (partSize f ⟨3, by decide⟩),
+        Nat.mul_comm (partSize f ⟨0, by decide⟩) (partSize f ⟨4, by decide⟩)]
+    omega
+  have hev := even_edgeCount2 H
+  have hsum' : 272 ≤ edgeCount2 H + 2 * blowupEdgeT (homParts f) := by
+    have h272 : sumFin (fun _ : Fin 17 => 16) = 272 := by decide
+    have hsum2 : 272 ≤ sumFin (deg H) +
+        (sumFin (fun u : Fin 17 => partSize f ⟨(f u).val.succ % 5, Nat.mod_lt _ (by decide)⟩) +
+         sumFin (fun u : Fin 17 => partSize f ⟨((f u).val + 4) % 5, Nat.mod_lt _ (by decide)⟩)) := by
+      rw [← h272]; omega
+    rw [hpart_sum] at hsum2; exact hsum2
+  unfold edgeCount
+  omega
+
+private theorem blowupEdgeT_ge_57_of_mem_26_ne :
+    (CANON_26.all fun t =>
+      (t == canon5 (1, 4, 4, 4, 4)) || (t == canon5 (2, 4, 3, 4, 4)) || (57 ≤ blowupEdgeT t)) = true := by
+  decide
+
+private theorem blowupEdgeT_canon5 (t : Nat × Nat × Nat × Nat × Nat) :
+    blowupEdgeT (canon5 t) = blowupEdgeT t := by
+  obtain ⟨a, b, c, d, e⟩ := t
+  have h1 : ∀ x y : Nat × Nat × Nat × Nat × Nat,
+      blowupEdgeT (tupleMin x y) = blowupEdgeT x ∨ blowupEdgeT (tupleMin x y) = blowupEdgeT y := by
+    intro x y; unfold tupleMin; by_cases h : tupleLt x y = true <;> simp [h]
+  have hr1 : blowupEdgeT (b, c, d, e, a) = blowupEdgeT (a, b, c, d, e) := by dsimp [blowupEdgeT]; omega
+  have hr2 : blowupEdgeT (c, d, e, a, b) = blowupEdgeT (a, b, c, d, e) := by dsimp [blowupEdgeT]; omega
+  have hr3 : blowupEdgeT (d, e, a, b, c) = blowupEdgeT (a, b, c, d, e) := by dsimp [blowupEdgeT]; omega
+  have hr4 : blowupEdgeT (e, a, b, c, d) = blowupEdgeT (a, b, c, d, e) := by dsimp [blowupEdgeT]; omega
+  have hf0 : blowupEdgeT (e, d, c, b, a) = blowupEdgeT (a, b, c, d, e) := by
+    dsimp [blowupEdgeT]; simp only [Nat.mul_comm]; omega
+  have hf1 : blowupEdgeT (d, c, b, a, e) = blowupEdgeT (a, b, c, d, e) := by
+    dsimp [blowupEdgeT]; simp only [Nat.mul_comm]; omega
+  have hf2 : blowupEdgeT (c, b, a, e, d) = blowupEdgeT (a, b, c, d, e) := by
+    dsimp [blowupEdgeT]; simp only [Nat.mul_comm]; omega
+  have hf3 : blowupEdgeT (b, a, e, d, c) = blowupEdgeT (a, b, c, d, e) := by
+    dsimp [blowupEdgeT]; simp only [Nat.mul_comm]; omega
+  have hf4 : blowupEdgeT (a, e, d, c, b) = blowupEdgeT (a, b, c, d, e) := by
+    dsimp [blowupEdgeT]; simp only [Nat.mul_comm]; omega
+  unfold canon5
+  have hmin : ∀ x y : Nat × Nat × Nat × Nat × Nat,
+      blowupEdgeT x = blowupEdgeT (a, b, c, d, e) →
+      blowupEdgeT y = blowupEdgeT (a, b, c, d, e) →
+      blowupEdgeT (tupleMin x y) = blowupEdgeT (a, b, c, d, e) := by
+    intro x y hx hy
+    rcases h1 x y with h | h <;> rw [h] <;> assumption
+  exact hmin _ _ rfl (hmin _ _ hr1 (hmin _ _ hr2 (hmin _ _ hr3 (hmin _ _ hr4
+    (hmin _ _ hf0 (hmin _ _ hf1 (hmin _ _ hf2 (hmin _ _ hf3 hf4))))))))
+
+theorem bucket1_e79_eliminates_two_blowups {H : FinGraph 17} {f : Fin 17 → Fin 5}
+    (hhom : IsCoC5Hom H f) (hcf : CliqueFree9 H) (heH : edgeCount H ≤ 79) :
+    canon5 (homParts f) ≠ canon5 (1, 4, 4, 4, 4) ∧
+    canon5 (homParts f) ≠ canon5 (2, 4, 3, 4, 4) := by
+  have hmem := coC5Hom_canon_mem_26 hhom hcf
+  have hge := coC5Hom_edge_ge_min hhom
+  have heq := blowupEdgeT_canon5 (homParts f)
+  have hall := List.all_eq_true.mp blowupEdgeT_ge_57_of_mem_26_ne (canon5 (homParts f)) hmem
+  have hle : blowupEdgeT (canon5 (homParts f)) ≥ 57 := by
+    rw [heq]; omega
+  have hpair : ∀ (a : Nat × Nat × Nat × Nat × Nat),
+      canon5 (homParts f) = canon5 a → blowupEdgeT (canon5 a) = 56 → False := by
+    intro a h1 h2; rw [h1, h2] at hle; omega
+  exact ⟨fun h => hpair (1, 4, 4, 4, 4) h (by decide),
+         fun h => hpair (2, 4, 3, 4, 4) h (by decide)⟩
+
+theorem bucket1_deg8_forbids_adj_Ubc {G : FinGraph 20} {v0 v1 v2 : Fin 20}
+    {emb : Fin 17 → Fin 20}
+    (hE1 : SatisfiesCorE1 G) (htrip : IsIndepTriple G v0 v1 v2)
+    (hemb : IsTripleComplement v0 v1 v2 emb)
+    {u x : Fin 17} (hdeg : deg (induce G emb) u = 8)
+    (hu0 : G.adj (emb u) v0 = false)
+    (hx1 : G.adj v1 (emb x) = false) (hx2 : G.adj v2 (emb x) = false) :
+    (induce G emb).adj u x = false := by
+  cases h : (induce G emb).adj u x
+  · rfl
+  · exfalso
+    have hdegH : degIn G (tripleMask v0 v1 v2) (emb u) = 8 := by
+      rw [← graph_induce_deg_eq G htrip hemb u]; exact hdeg
+    have ⟨_, hu1, hu2⟩ := hemb.2 u
+    have ⟨_, hx1_ne, hx2_ne⟩ := hemb.2 x
+    exact corollary_F2_type1 hE1 htrip h hdegH hu0 hx1 hx2
+      (Ne.symm hx1_ne) (Ne.symm hx2_ne) hu1 hu2
+
+theorem bucket1_complete_blowup_adj_d8_forbids_Ubc
+    {G : FinGraph 20} {v0 v1 v2 : Fin 20} {emb : Fin 17 → Fin 20}
+    {f : Fin 17 → Fin 5}
+    (hind : IndepAtMost3 G) (hE1 : SatisfiesCorE1 G) (htrip : IsIndepTriple G v0 v1 v2)
+    (hemb : IsTripleComplement v0 v1 v2 emb)
+    (hbl : IsCompleteCoC5Blowup (induce G emb) f)
+    {r : Fin 5} {u1 u2 : Fin 17}
+    (hr1 : f u1 = r)
+    (hr2 : f u2 = ⟨(r.val + 1) % 5, Nat.mod_lt _ (by decide)⟩)
+    (hd1 : deg (induce G emb) u1 = 8)
+    (hd2 : deg (induce G emb) u2 = 8)
+    (hu1 : G.adj (emb u1) v0 = false)
+    (hu2 : G.adj (emb u2) v0 = false) :
+    ∀ x : Fin 17, G.adj v1 (emb x) = true ∨ G.adj v2 (emb x) = true := by
+  intro x
+  cases hx1 : G.adj v1 (emb x)
+  · cases hx2 : G.adj v2 (emb x)
+    · exfalso
+      have hn1 := bucket1_deg8_forbids_adj_Ubc hE1 htrip hemb hd1 hu1 hx1 hx2
+      have hn2 := bucket1_deg8_forbids_adj_Ubc hE1 htrip hemb hd2 hu2 hx1 hx2
+      have hx0 : G.adj v0 (emb x) = true := by
+        cases h0 : G.adj v0 (emb x)
+        · exfalso
+          have ⟨hxv0, hxv1, hxv2⟩ := hemb.2 x
+          rcases hind v0 v1 v2 (emb x) htrip.1 htrip.2.2.1 hxv0.symm htrip.2.1 hxv1.symm hxv2.symm with
+            h | h | h | h | h | h
+          · rw [htrip.2.2.2.1] at h; exact Bool.false_ne_true h
+          · rw [htrip.2.2.2.2.2] at h; exact Bool.false_ne_true h
+          · rw [h0] at h; exact Bool.false_ne_true h
+          · rw [htrip.2.2.2.2.1] at h; exact Bool.false_ne_true h
+          · rw [hx1] at h; exact Bool.false_ne_true h
+          · rw [hx2] at h; exact Bool.false_ne_true h
+        · rfl
+      have hne1 : u1 ≠ x := fun h => by subst h; rw [G.symm, hx0] at hu1; exact Bool.false_ne_true hu1.symm
+      have hne2 : u2 ≠ x := fun h => by subst h; rw [G.symm, hx0] at hu2; exact Bool.false_ne_true hu2.symm
+      have hc1 : c5Adj r (f x) = true := by rw [← hr1]; exact (hbl u1 x hne1).mp hn1
+      have hc2 : c5Adj ⟨(r.val + 1) % 5, Nat.mod_lt _ (by decide)⟩ (f x) = true := by
+        rw [← hr2]; exact (hbl u2 x hne2).mp hn2
+      have hr_c : r.val = 0 ∨ r.val = 1 ∨ r.val = 2 ∨ r.val = 3 ∨ r.val = 4 := by
+        have := r.isLt; omega
+      have hx_c : (f x).val = 0 ∨ (f x).val = 1 ∨ (f x).val = 2 ∨ (f x).val = 3 ∨ (f x).val = 4 := by
+        have := (f x).isLt; omega
+      rcases hr_c with h1 | h1 | h1 | h1 | h1 <;> rcases hx_c with h2 | h2 | h2 | h2 | h2 <;>
+        simp [c5Adj, h1, h2] at hc1 hc2
+    · exact Or.inr rfl
+  · exact Or.inl rfl
+
+theorem bucket1_U_inter_sum_ge_5 {G : FinGraph 20} {v0 v1 v2 : Fin 20}
+    {emb : Fin 17 → Fin 20}
+    (hind : IndepAtMost3 G) (htrip : IsIndepTriple G v0 v1 v2)
+    (hemb : IsTripleComplement v0 v1 v2 emb)
+    (hsumw : deg G v0 + deg G v1 + deg G v2 ≤ 29) :
+    5 ≤ countFin (fun i : Fin 17 => !(G.adj v0 (emb i)) && !(G.adj v1 (emb i)))
+      + countFin (fun i : Fin 17 => !(G.adj v0 (emb i)) && !(G.adj v2 (emb i)))
+      + countFin (fun i : Fin 17 => !(G.adj v1 (emb i)) && !(G.adj v2 (emb i))) := by
+  have hhit : ∀ i : Fin 17,
+      (if !(G.adj v0 (emb i)) then 1 else 0) +
+      (if !(G.adj v1 (emb i)) then 1 else 0) +
+      (if !(G.adj v2 (emb i)) then 1 else 0) ≤
+      1 +
+      ((if !(G.adj v0 (emb i)) && !(G.adj v1 (emb i)) then 1 else 0) +
+       (if !(G.adj v0 (emb i)) && !(G.adj v2 (emb i)) then 1 else 0) +
+       (if !(G.adj v1 (emb i)) && !(G.adj v2 (emb i)) then 1 else 0)) := by
+    intro i
+    have ⟨h0, h1, h2⟩ := hemb.2 i
+    cases a0 : G.adj v0 (emb i) <;> cases a1 : G.adj v1 (emb i) <;> cases a2 : G.adj v2 (emb i)
+    · exfalso
+      rcases hind v0 v1 v2 (emb i) htrip.1 htrip.2.2.1 h0.symm htrip.2.1 h1.symm h2.symm with
+        h | h | h | h | h | h
+      · rw [htrip.2.2.2.1] at h; exact Bool.false_ne_true h
+      · rw [htrip.2.2.2.2.2] at h; exact Bool.false_ne_true h
+      · rw [a0] at h; exact Bool.false_ne_true h
+      · rw [htrip.2.2.2.2.1] at h; exact Bool.false_ne_true h
+      · rw [a1] at h; exact Bool.false_ne_true h
+      · rw [a2] at h; exact Bool.false_ne_true h
+    · simp
+    · simp
+    · simp
+    · simp
+    · simp
+    · simp
+    · simp
+  have hs := sumFin_le_of_le hhit
+  rw [sumFin_add, sumFin_add, sumFin_add, sumFin_add, sumFin_add, sumFin_const] at hs
+  rw [sumFin_eq_countFin, sumFin_eq_countFin, sumFin_eq_countFin,
+      sumFin_eq_countFin, sumFin_eq_countFin, sumFin_eq_countFin] at hs
+  have hU_eq : ∀ w : Fin 20, G.adj w v0 = false → G.adj w v1 = false → G.adj w v2 = false →
+      countFin (fun i : Fin 17 => !(G.adj w (emb i))) + deg G w = 17 := by
+    intro w ha0 hb0 hc0
+    have hcomp := countFin_complement (fun i : Fin 17 => G.adj w (emb i))
+    have hdeg_eq : countFin (fun i : Fin 17 => G.adj w (emb i)) = deg G w := by
+      have hi := sumFin_inj_img emb hemb.1 (fun x => if G.adj w x then 1 else 0)
+      have heq := triple_img_eq_mask rfl v0 v1 v2 htrip.1 htrip.2.1 htrip.2.2.1 emb hemb.1 hemb.2
+      rw [← sumFin_eq_countFin, hi]
+      have hcon : sumFin (fun x : Fin 20 => if inImg emb x then (if G.adj w x then 1 else 0) else 0) =
+          sumFin (fun x : Fin 20 => if G.adj w x then 1 else 0) := by
+        apply sumFin_congr; intro x
+        rw [heq x]
+        by_cases hxa : x = v0
+        · subst hxa; simp [tripleMask, ha0]
+        · by_cases hxb : x = v1
+          · subst hxb; simp [tripleMask, hb0]
+          · by_cases hxc : x = v2
+            · subst hxc; simp [tripleMask, hc0]
+            · simp [tripleMask, bne_iff_ne.mpr hxa, bne_iff_ne.mpr hxb, bne_iff_ne.mpr hxc]
+      rw [hcon, sumFin_eq_countFin]; rfl
+    omega
+  have u0 := hU_eq v0 (G.loopless v0) htrip.2.2.2.1 htrip.2.2.2.2.2
+  have u1 := hU_eq v1 (by rw [G.symm]; exact htrip.2.2.2.1) (G.loopless v1) htrip.2.2.2.2.1
+  have u2 := hU_eq v2 (by rw [G.symm]; exact htrip.2.2.2.2.2) (by rw [G.symm]; exact htrip.2.2.2.2.1) (G.loopless v2)
+  omega
+
+theorem bucket1_graph_candidate_reduction
+    {G : FinGraph 20} {v0 v1 v2 : Fin 20} {emb : Fin 17 → Fin 20}
+    (hcrit : VertexCritical G 10)
+    (hind : IndepAtMost3 G)
+    (hE1 : SatisfiesCorE1 G)
+    (heG : edgeCount G ≤ 108)
+    (htrip : IsIndepTriple G v0 v1 v2)
+    (hemb : IsTripleComplement v0 v1 v2 emb)
+    (hcf : CliqueFree9 (induce G emb))
+    (hky : 71 ≤ edgeCount (induce G emb))
+    (hPillar1 : ∀ f : Fin 17 → Fin 5,
+      IsCoC5Hom (induce G emb) f →
+      canon5 (homParts f) ∈ CANON_26 →
+      136 ≤ edgeCount (induce G emb) + blowupEdgeT (homParts f) →
+      (let (w0, w1, w2) := sort3 (deg G v0) (deg G v1) (deg G v2)
+       let eH := edgeCount (induce G emb)
+       (w0 = 9 ∧ w1 = 9 ∧ w2 = 9 ∧ eH ≤ 81) ∨
+       (w0 = 9 ∧ w1 = 9 ∧ w2 = 10 ∧ eH ≤ 80) ∨
+       (w0 = 9 ∧ w1 = 9 ∧ w2 = 11 ∧ eH ≤ 79 ∧
+         canon5 (homParts f) ≠ canon5 (1, 4, 4, 4, 4) ∧
+         canon5 (homParts f) ≠ canon5 (2, 4, 3, 4, 4)) ∨
+       (w0 = 9 ∧ w1 = 10 ∧ w2 = 10 ∧ eH ≤ 79 ∧
+         canon5 (homParts f) ≠ canon5 (1, 4, 4, 4, 4) ∧
+         canon5 (homParts f) ≠ canon5 (2, 4, 3, 4, 4))) →
+      (5 ≤ countFin (fun i : Fin 17 => !(G.adj v0 (emb i)) && !(G.adj v1 (emb i)))
+         + countFin (fun i : Fin 17 => !(G.adj v0 (emb i)) && !(G.adj v2 (emb i)))
+         + countFin (fun i : Fin 17 => !(G.adj v1 (emb i)) && !(G.adj v2 (emb i)))) →
+      (∀ u x : Fin 17, deg (induce G emb) u = 8 →
+        G.adj (emb u) v0 = false → G.adj v1 (emb x) = false → G.adj v2 (emb x) = false →
+        (induce G emb).adj u x = false) →
+      False)
+    (hPillar2 : 71 ≤ edgeCount (induce G emb) → edgeCount (induce G emb) ≤ 78 → False)
+    (hPillar3 : (¬ ∃ f : Fin 17 → Fin 5, IsCoC5Hom (induce G emb) f) →
+      79 ≤ edgeCount (induce G emb) → edgeCount (induce G emb) ≤ 81 → False) :
+    False := by
+  have hd0 : 9 ≤ deg G v0 := min_deg_ge_of_vertex_critical hcrit (by decide) v0
+  have hd1 : 9 ≤ deg G v1 := min_deg_ge_of_vertex_critical hcrit (by decide) v1
+  have hd2 : 9 ≤ deg G v2 := min_deg_ge_of_vertex_critical hcrit (by decide) v2
+  have hsplit := graph_triple_edge_split G htrip hemb
+  have hbud : edgeCount (induce G emb) + deg G v0 + deg G v1 + deg G v2 ≤ 108 := by omega
+  have hrange := edge_range_71_to_81 hky hd0 hd1 hd2 hbud
+  rcases hrange with ⟨hlo, hhi⟩ | ⟨hlo, hhi⟩
+  · exact hPillar2 hlo hhi
+  · by_cases hex : ∃ f : Fin 17 → Fin 5, IsCoC5Hom (induce G emb) f
+    · obtain ⟨f, hf⟩ := hex
+      have h26 := coC5Hom_canon_mem_26 hf hcf
+      have hminE := coC5Hom_edge_ge_min hf
+      have hs3 : ∀ a b c : Nat, 9 ≤ a → 9 ≤ b → 9 ≤ c →
+          9 ≤ (sort3 a b c).1 ∧ (sort3 a b c).1 ≤ (sort3 a b c).2.1 ∧
+          (sort3 a b c).2.1 ≤ (sort3 a b c).2.2 ∧
+          (sort3 a b c).1 + (sort3 a b c).2.1 + (sort3 a b c).2.2 = a + b + c := by
+        intro a b c ha hb hc; dsimp [sort3]
+        by_cases hbc : b ≤ c <;> by_cases hab : a ≤ b <;> by_cases hac : a ≤ c <;>
+          simp only [Nat.min_def, Nat.max_def, hbc, hab, hac, ↓reduceIte] <;> omega
+      have hsp3 := hs3 (deg G v0) (deg G v1) (deg G v2) hd0 hd1 hd2
+      have hw := lemma_G2_exhaustive_4_w_regimes
+        (w0 := (sort3 (deg G v0) (deg G v1) (deg G v2)).1)
+        (w1 := (sort3 (deg G v0) (deg G v1) (deg G v2)).2.1)
+        (w2 := (sort3 (deg G v0) (deg G v1) (deg G v2)).2.2)
+        (eH := edgeCount (induce G emb))
+        hsp3.1 hsp3.2.1 hsp3.2.2.1 hlo hhi (by omega)
+      have hreg : (let (w0, w1, w2) := sort3 (deg G v0) (deg G v1) (deg G v2)
+          let eH := edgeCount (induce G emb)
+          (w0 = 9 ∧ w1 = 9 ∧ w2 = 9 ∧ eH ≤ 81) ∨
+          (w0 = 9 ∧ w1 = 9 ∧ w2 = 10 ∧ eH ≤ 80) ∨
+          (w0 = 9 ∧ w1 = 9 ∧ w2 = 11 ∧ eH ≤ 79 ∧
+            canon5 (homParts f) ≠ canon5 (1, 4, 4, 4, 4) ∧
+            canon5 (homParts f) ≠ canon5 (2, 4, 3, 4, 4)) ∨
+          (w0 = 9 ∧ w1 = 10 ∧ w2 = 10 ∧ eH ≤ 79 ∧
+            canon5 (homParts f) ≠ canon5 (1, 4, 4, 4, 4) ∧
+            canon5 (homParts f) ≠ canon5 (2, 4, 3, 4, 4))) := by
+        dsimp [sort3] at hw ⊢
+        rcases hw with h | h | h | h
+        · exact Or.inl h
+        · exact Or.inr (Or.inl h)
+        · have he := bucket1_e79_eliminates_two_blowups hf hcf h.2.2.2
+          exact Or.inr (Or.inr (Or.inl ⟨h.1, h.2.1, h.2.2.1, h.2.2.2, he.1, he.2⟩))
+        · have he := bucket1_e79_eliminates_two_blowups hf hcf h.2.2.2
+          exact Or.inr (Or.inr (Or.inr ⟨h.1, h.2.1, h.2.2.1, h.2.2.2, he.1, he.2⟩))
+      have hinter := bucket1_U_inter_sum_ge_5 hind htrip hemb (by omega)
+      have hdeg8 := fun u x hdu hu0 hx1 hx2 =>
+        bucket1_deg8_forbids_adj_Ubc hE1 htrip hemb (u := u) (x := x) hdu hu0 hx1 hx2
+      exact hPillar1 f hf h26 hminE hreg hinter hdeg8
+    · exact hPillar3 hex hlo hhi
+
+/-! ## Bucket 2: End-to-End Graph-Level Eliminations (`e = 79` and `e = 80`) -/
+
+private theorem deg_ge_H_plus_1_of_indep3 {G : FinGraph 20} {v0 v1 v2 : Fin 20}
+    {emb : Fin 17 → Fin 20} (hind : IndepAtMost3 G) (htrip : IsIndepTriple G v0 v1 v2)
+    (hemb : IsTripleComplement v0 v1 v2 emb) (i : Fin 17) :
+    deg (induce G emb) i + 1 ≤ deg G (emb i) := by
+  have hd := degIn_triple_drop G v0 v1 v2 (emb i) htrip.1 htrip.2.1 htrip.2.2.1
+  have heq := graph_induce_deg_eq G htrip hemb i
+  have ⟨h0, h1, h2⟩ := hemb.2 i
+  cases a0 : G.adj (emb i) v0 <;> cases a1 : G.adj (emb i) v1 <;> cases a2 : G.adj (emb i) v2
+  · exfalso
+    rcases hind v0 v1 v2 (emb i) htrip.1 htrip.2.2.1 h0.symm htrip.2.1 h1.symm h2.symm with
+      h | h | h | h | h | h
+    · rw [htrip.2.2.2.1] at h; exact Bool.false_ne_true h
+    · rw [htrip.2.2.2.2.2] at h; exact Bool.false_ne_true h
+    · rw [G.symm, a0] at h; exact Bool.false_ne_true h
+    · rw [htrip.2.2.2.2.1] at h; exact Bool.false_ne_true h
+    · rw [G.symm, a1] at h; exact Bool.false_ne_true h
+    · rw [G.symm, a2] at h; exact Bool.false_ne_true h
+  · simp [a0, a1, a2] at hd; omega
+  · simp [a0, a1, a2] at hd; omega
+  · simp [a0, a1, a2] at hd; omega
+  · simp [a0, a1, a2] at hd; omega
+  · simp [a0, a1, a2] at hd; omega
+  · simp [a0, a1, a2] at hd; omega
+  · simp [a0, a1, a2] at hd; omega
+
+theorem graph_cascading_triple_deg_sum_bound
+    {G : FinGraph 20} {v0 v1 v2 : Fin 20} {emb : Fin 17 → Fin 20} {e0 : Nat}
+    (hind : IndepAtMost3 G)
+    (heG : edgeCount G ≤ 108)
+    (htrip : IsIndepTriple G v0 v1 v2)
+    (hemb : IsTripleComplement v0 v1 v2 emb)
+    (he0 : ∀ a b c : Fin 20, IsIndepTriple G a b c →
+      ∀ emb' : Fin 17 → Fin 20, IsTripleComplement a b c emb' →
+        e0 ≤ edgeCount (induce G emb'))
+    {a b c : Fin 17} (htripH : IsIndepTriple (induce G emb) a b c) :
+    deg (induce G emb) a + deg (induce G emb) b + deg (induce G emb) c + e0 ≤ 105 := by
+  have hab : emb a ≠ emb b := fun h => htripH.1 (hemb.1 a b h)
+  have hbc : emb b ≠ emb c := fun h => htripH.2.1 (hemb.1 b c h)
+  have hac : emb a ≠ emb c := fun h => htripH.2.2.1 (hemb.1 a c h)
+  have htripG : IsIndepTriple G (emb a) (emb b) (emb c) :=
+    ⟨hab, hbc, hac, htripH.2.2.2.1, htripH.2.2.2.2.1, htripH.2.2.2.2.2⟩
+  obtain ⟨emb', hinj', havoid'⟩ := exists_triple_complement rfl (emb a) (emb b) (emb c) hab hbc hac
+  have hemb' : IsTripleComplement (emb a) (emb b) (emb c) emb' := ⟨hinj', havoid'⟩
+  have hsplit := graph_triple_edge_split G htripG hemb'
+  have hrem := he0 (emb a) (emb b) (emb c) htripG emb' hemb'
+  have ha := deg_ge_H_plus_1_of_indep3 hind htrip hemb a
+  have hb := deg_ge_H_plus_1_of_indep3 hind htrip hemb b
+  have hc := deg_ge_H_plus_1_of_indep3 hind htrip hemb c
+  exact cascading_triple_deg_sum_bound heG hrem hsplit ha hb hc
+
+theorem extraEdgeLB14_sound {r : Nat} (M : FinGraph 14)
+    (hmin : ∀ v : Fin 14, 5 ≤ deg M v)
+    (embC : Fin r → Fin 14) (hinj : ∀ i j : Fin r, embC i = embC j → i = j)
+    (hr_lo : 8 ≤ r) (hr_hi : r ≤ 14) :
+    edgeCount (induce M embC) + extraEdgeLB14 r ≤ edgeCount M := by
+  let inC : Fin 14 → Bool := inImg embC
+  let inT : Fin 14 → Bool := fun x => !(inC x)
+  have hcntC : countFin inC = r := countFin_inImg_eq embC hinj
+  have hcntT : countFin inT = 14 - r := by
+    have hcomp := countFin_complement inC
+    change countFin inC + countFin inT = 14 at hcomp; omega
+  have heC2 : edgeCount2 (induce M embC) = sumFin (fun u : Fin 14 => if inC u then degIn M inC u else 0) := by
+    unfold edgeCount2
+    rw [← sumFin_inj_img embC hinj (fun u => degIn M inC u)]
+    apply sumFin_congr; intro i
+    unfold deg degIn
+    rw [← sumFin_eq_countFin, show sumFin (fun j : Fin r => if (induce M embC).adj i j then 1 else 0) =
+        sumFin (fun j : Fin r => (fun v => if M.adj (embC i) v then 1 else 0) (embC j)) from rfl,
+        sumFin_inj_img embC hinj (fun v => if M.adj (embC i) v then 1 else 0),
+        ← sumFin_eq_countFin]
+    apply sumFin_congr; intro v
+    change (if inImg embC v then (if M.adj (embC i) v then 1 else 0) else 0) =
+      if inImg embC v && M.adj (embC i) v then 1 else 0
+    cases inImg embC v <;> cases M.adj (embC i) v <;> simp
+  have hsplit_u : ∀ u : Fin 14, degIn M inC u + degIn M inT u = deg M u := by
+    intro u; unfold degIn deg
+    have := countFin_split inC (fun v => M.adj u v)
+    have h1 : countFin (fun v => inC v && M.adj u v) = degIn M inC u := rfl
+    have h2 : countFin (fun v => !(inC v) && M.adj u v) = degIn M inT u := rfl
+    omega
+  have hM2 : edgeCount2 M =
+      sumFin (fun u : Fin 14 => if inC u then degIn M inC u else 0) +
+      sumFin (fun u : Fin 14 => if inC u then degIn M inT u else 0) +
+      sumFin (fun u : Fin 14 => if inT u then degIn M inC u else 0) +
+      sumFin (fun u : Fin 14 => if inT u then degIn M inT u else 0) := by
+    unfold edgeCount2
+    have hsp := sumFin_split inC (deg M)
+    have hsc : sumFin (fun u : Fin 14 => if inC u then deg M u else 0) =
+        sumFin (fun u : Fin 14 => if inC u then degIn M inC u else 0) +
+        sumFin (fun u : Fin 14 => if inC u then degIn M inT u else 0) := by
+      rw [← sumFin_add]; apply sumFin_congr; intro u
+      cases inC u <;> simp [hsplit_u u]
+    have hst : sumFin (fun u : Fin 14 => if inT u then deg M u else 0) =
+        sumFin (fun u : Fin 14 => if inT u then degIn M inC u else 0) +
+        sumFin (fun u : Fin 14 => if inT u then degIn M inT u else 0) := by
+      rw [← sumFin_add]; apply sumFin_congr; intro u
+      cases inT u <;> simp [hsplit_u u]
+    change sumFin (fun u : Fin 14 => if inC u then deg M u else 0) +
+           sumFin (fun u : Fin 14 => if inT u then deg M u else 0) = sumFin (deg M) at hsp
+    rw [hsc, hst] at hsp
+    change sumFin (deg M) = _
+    omega
+  have hsym_CT := degIn_symm_sum M inC inT
+  have hT_deg_ge : 5 * (14 - r) ≤
+      sumFin (fun u : Fin 14 => if inT u then degIn M inC u else 0) +
+      sumFin (fun u : Fin 14 => if inT u then degIn M inT u else 0) := by
+    have hrow : ∀ u : Fin 14, (if inT u then 5 else 0) ≤ (if inT u then deg M u else 0) := by
+      intro u; cases inT u <;> simp [hmin u]
+    have hs := sumFin_le_of_le hrow
+    have hl : sumFin (fun u : Fin 14 => if inT u then 5 else 0) = countFin inT * 5 := by
+      have aux : ∀ k (p : Fin k → Bool), sumFin (fun i : Fin k => if p i then 5 else 0) = countFin p * 5 := by
+        intro k; induction k with
+        | zero => intro _; simp [sumFin, countFin]
+        | succ k ih => intro p; simp only [sumFin, countFin, ih]; cases p ⟨0, Nat.zero_lt_succ k⟩ <;> simp [Nat.add_mul] <;> omega
+      exact aux 14 inT
+    have hst : sumFin (fun u : Fin 14 => if inT u then deg M u else 0) =
+        sumFin (fun u : Fin 14 => if inT u then degIn M inC u else 0) +
+        sumFin (fun u : Fin 14 => if inT u then degIn M inT u else 0) := by
+      rw [← sumFin_add]; apply sumFin_congr; intro u
+      cases inT u <;> simp [hsplit_u u]
+    rw [hl, hcntT, hst] at hs; rw [Nat.mul_comm] at hs; exact hs
+  have hT_deg_le : sumFin (fun u : Fin 14 => if inT u then degIn M inT u else 0) ≤
+      (14 - r) * (14 - r - 1) := by
+    have hrow : ∀ u : Fin 14,
+        (if inT u then degIn M inT u else 0) ≤ (if inT u then 14 - r - 1 else 0) := by
+      intro u; cases hu : inT u
+      · simp
+      · simp only [↓reduceIte]
+        have hle := countFin_le_of_imp (fun v => inT v && M.adj u v) (fun v => inT v && (v != u))
+          (fun v hv => by
+            have ⟨hvt, hadj⟩ := (Bool.and_eq_true _ _).mp hv
+            have hne : v ≠ u := fun h => by subst h; rw [M.loopless] at hadj; exact Bool.false_ne_true hadj
+            simp [hvt, bne_iff_ne.mpr hne])
+        have her := countFin_erase inT u hu
+        unfold degIn; omega
+    have hs := sumFin_le_of_le hrow
+    have hr : sumFin (fun u : Fin 14 => if inT u then 14 - r - 1 else 0) = countFin inT * (14 - r - 1) := by
+      have aux : ∀ k (p : Fin k → Bool) (c : Nat),
+          sumFin (fun i : Fin k => if p i then c else 0) = countFin p * c := by
+        intro k; induction k with
+        | zero => intro _ _; simp [sumFin, countFin]
+        | succ k ih => intro p c; simp only [sumFin, countFin, ih]; cases p ⟨0, Nat.zero_lt_succ k⟩ <;> simp [Nat.add_mul] <;> omega
+      exact aux 14 inT (14 - r - 1)
+    have hconst : sumFin (fun u : Fin 14 => if inT u then 14 - r - 1 else 0) = (14 - r) * (14 - r - 1) := by
+      rw [hr, hcntT]
+    omega
+  have hevM := even_edgeCount2 M
+  have hevC := even_edgeCount2 (induce M embC)
+  have hevT := even_sumFin_masked_adj M inT
+  have h14_cases : r = 8 ∨ r = 9 ∨ r = 10 ∨ r = 11 ∨ r = 12 ∨ r = 13 ∨ r = 14 := by omega
+  rcases h14_cases with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+    (change edgeCount2 (induce M embC) / 2 + extraEdgeLB14 _ ≤ edgeCount2 M / 2;
+     dsimp [extraEdgeLB14]; omega)
+
+theorem graph_gallai_peel_survivors {r : Nat}
+    {H : FinGraph 17} {w0 w1 w2 : Fin 17} {embM : Fin 14 → Fin 17}
+    (hminH : ∀ v : Fin 17, 8 ≤ deg H v)
+    (heH : edgeCount H ≤ 80)
+    (htrip : IsIndepTriple H w0 w1 w2)
+    (hembM : IsTripleComplement17 w0 w1 w2 embM)
+    (embC : Fin r → Fin 14) (hinj : ∀ i j : Fin r, embC i = embC j → i = j)
+    (hr_lo : 8 ≤ r) (hr_hi : r ≤ 14)
+    (hcritC : VertexCritical (induce (induce H embM) embC) 8)
+    (hGallai : HasGallaiK8LB r) :
+    r = 8 ∨ r = 10 ∨ r = 14 := by
+  let M := induce H embM
+  have hminM : ∀ v : Fin 14, 5 ≤ deg M v := fun v => by
+    have hd := degIn_triple_drop H w0 w1 w2 (embM v) htrip.1 htrip.2.1 htrip.2.2.1
+    have heq := deg_induce_eq_triple rfl H w0 w1 w2 htrip.1 htrip.2.1 htrip.2.2.1 embM hembM.1 hembM.2 v
+    have h0 : (if H.adj (embM v) w0 then 1 else 0) ≤ 1 := by cases H.adj (embM v) w0 <;> decide
+    have h1 : (if H.adj (embM v) w1 then 1 else 0) ≤ 1 := by cases H.adj (embM v) w1 <;> decide
+    have h2 : (if H.adj (embM v) w2 then 1 else 0) ≤ 1 := by cases H.adj (embM v) w2 <;> decide
+    have hminv := hminH (embM v); have hdrop' : deg M v + (if H.adj (embM v) w0 then 1 else 0) + (if H.adj (embM v) w1 then 1 else 0) + (if H.adj (embM v) w2 then 1 else 0) = deg H (embM v) := by rw [heq]; exact hd
+    omega
+  have hsp := graph_triple_edge_split17 H htrip hembM
+  have hw0 := hminH w0; have hw1 := hminH w1; have hw2 := hminH w2
+  have heM : edgeCount M ≤ 56 := by
+    change edgeCount H = edgeCount M + deg H w0 + deg H w1 + deg H w2 at hsp
+    change edgeCount H ≤ 80 at heH
+    omega
+  have hlb := extraEdgeLB14_sound M hminM embC hinj hr_lo hr_hi
+  obtain ⟨eC, heC, hce⟩ := hGallai (induce M embC) hcritC
+  exact lemma_H2_gallai_peel_survivors hr_lo hr_hi heC (by omega)
+
+theorem bucket2_r14_graph_eliminated
+    {G : FinGraph 20} {v0 v1 v2 : Fin 20} {emb : Fin 17 → Fin 20}
+    (hind : IndepAtMost3 G)
+    (hE1 : SatisfiesCorE1 G)
+    (heG : edgeCount G ≤ 108)
+    (htrip : IsIndepTriple G v0 v1 v2)
+    (hemb : IsTripleComplement v0 v1 v2 emb)
+    (he0 : ∀ a b c : Fin 20, IsIndepTriple G a b c →
+      ∀ emb' : Fin 17 → Fin 20, IsTripleComplement a b c emb' →
+        79 ≤ edgeCount (induce G emb'))
+    (heH : edgeCount (induce G emb) ≤ 80)
+    (hmaxH : ∀ v : Fin 17, deg (induce G emb) v ≤ 14)
+    {w0 w1 w2 : Fin 17} {embM : Fin 14 → Fin 17}
+    (htripH : IsIndepTriple (induce G emb) w0 w1 w2)
+    (hembM : IsTripleComplement17 w0 w1 w2 embM)
+    (hjoin : HasGallaiJoin14 (induce (induce G emb) embM)) :
+    False := by
+  let H := induce G emb
+  let M := induce H embM
+  have hminH : ∀ v : Fin 17, 8 ≤ deg H v := fun v => graph_H_min_deg_8 hE1 htrip hemb v
+  have hceil : ∀ a b c : Fin 17, a ≠ b → a ≠ c → b ≠ c →
+      H.adj a b = false → H.adj a c = false → H.adj b c = false →
+      deg H a + deg H b + deg H c ≤ 26 := fun a b c hab hac hbc h1 h2 h3 => by
+    have hcb := graph_cascading_triple_deg_sum_bound hind heG htrip hemb he0 (a := a) (b := b) (c := c) ⟨hab, hbc, hac, h1, h3, h2⟩
+    change deg H a + deg H b + deg H c + 79 ≤ 105 at hcb; omega
+  have hsp := graph_triple_edge_split17 H htripH hembM
+  have hw0 := hminH w0; have hw1 := hminH w1; have hw2 := hminH w2
+  have heM : edgeCount M ≤ 56 := by
+    have hsp' : edgeCount H = edgeCount M + deg H w0 + deg H w1 + deg H w2 := hsp
+    have heH' : edgeCount H ≤ 80 := heH
+    omega
+  obtain ⟨k1, k2, n1, n2, e1, e2, A, hk1, hk1_le, hksum, hn1, hn2, hnsum, hcntA, he1, he2, hbud, hadjA⟩ := hjoin
+  obtain ⟨_, hn1_eq⟩ := lemma_H2_r14_unique_join_has_apex hk1 hk1_le hksum hn1 hn2 hnsum he1 he2 (Nat.le_trans hbud heM)
+  have hcntA1 : countFin A = 1 := by rw [hcntA, hn1_eq]
+  obtain ⟨uM, huA⟩ := exists_of_countFin_pos (by omega : 0 < countFin A)
+  have hotherF : ∀ vM : Fin 14, vM ≠ uM → A vM = false := by
+    intro vM hne
+    cases h : A vM
+    · rfl
+    · exfalso; have h2 := countFin_ge_2 (Ne.symm hne) huA h; omega
+  have heqM := triple_img_eq_mask rfl w0 w1 w2 htripH.1 htripH.2.1 htripH.2.2.1 embM hembM.1 hembM.2
+  have ⟨hu0, hu1, hu2⟩ := hembM.2 uM
+  have hapex : ∀ v : Fin 17, v ≠ embM uM → v ≠ w0 → v ≠ w1 → v ≠ w2 → H.adj (embM uM) v = true := by
+    intro v hvu hv0 hv1 hv2
+    have hm : tripleMask w0 w1 w2 v = true := by
+      simp [tripleMask, bne_iff_ne.mpr hv0, bne_iff_ne.mpr hv1, bne_iff_ne.mpr hv2]
+    have hin : inImg embM v = true := by rw [heqM v]; exact hm
+    obtain ⟨vM, hvM⟩ := (inImg_iff embM v).mp hin
+    have hne : vM ≠ uM := fun h => hvu (by rw [← hvM, h])
+    rw [← hvM]
+    exact hadjA uM vM huA (hotherF vM hne)
+  exact lemma_H3_r14_impossible H hminH hmaxH hceil w0 w1 w2 (embM uM)
+    htripH.1 htripH.2.2.1 htripH.2.1 hu0 hu1 hu2
+    htripH.2.2.2.1 htripH.2.2.2.2.2 htripH.2.2.2.2.1 hapex
+
+/-! ### Shared helpers for `r = 10` (`C = K_5 ∨ C_5`, `R = {10..13}`, `I_2 = {14..16}`) -/
+
+private theorem k5c5_degC_K5 {H : FinGraph 17} (h : IsK5JoinC5 H) (u : Fin 17) (hu : u.val < 5) :
+    degIn H setC u = 9 := by
+  unfold degIn
+  have heq : countFin (fun v : Fin 17 => setC v && H.adj u v) =
+      countFin (fun v : Fin 17 => setC v && (v != u)) := by
+    apply countFin_congr; intro v
+    by_cases hvu : v = u
+    · subst hvu; simp [H.loopless]
+    · by_cases hvC : v.val < 10
+      · have hne : (v != u) = true := bne_iff_ne.mpr hvu
+        have hadj : H.adj u v = true := by
+          by_cases hv5 : v.val < 5
+          · exact h.1 u v hu hv5 (Ne.symm hvu)
+          · exact h.2.2 u v hu (by omega) hvC
+        simp [setC, hvC, hne, hadj]
+      · simp [setC, hvC]
+  rw [heq]
+  have huC : setC u = true := by simp [setC, (by omega : u.val < 10)]
+  have her := countFin_erase setC u huC
+  have h10 : countFin setC = 10 := by decide
+  omega
+
+private theorem k5c5_degC_C5 {H : FinGraph 17} (h : IsK5JoinC5 H) (u : Fin 17)
+    (hu1 : 5 ≤ u.val) (hu2 : u.val < 10) :
+    degIn H setC u = 7 := by
+  have hK5 : degIn H setK5 u = 5 := by
+    unfold degIn
+    have hc : countFin (fun v : Fin 17 => setK5 v && H.adj u v) = countFin setK5 := by
+      apply countFin_congr; intro v
+      cases hv : setK5 v
+      · simp
+      · have hv5 : v.val < 5 := of_decide_eq_true hv
+        have hadj : H.adj u v = true := by rw [H.symm]; exact h.2.2 v u hv5 hu1 hu2
+        simp [hadj]
+    rw [hc]; decide
+  have hC5 : degIn H setC5 u = 2 := by
+    unfold degIn
+    have hc : countFin (fun v : Fin 17 => setC5 v && H.adj u v) =
+        countFin (fun v : Fin 17 => setC5 v &&
+          c5Adj ⟨(u.val - 5) % 5, Nat.mod_lt _ (by decide)⟩ ⟨(v.val - 5) % 5, Nat.mod_lt _ (by decide)⟩) := by
+      apply countFin_congr; intro v
+      cases hv : setC5 v
+      · simp
+      · simp only [setC5, decide_eq_true_eq, Bool.and_eq_true] at hv
+        have hadj := h.2.1 u v hu1 hu2 hv.1 hv.2
+        have hmod : (v.val - 5) % 5 = v.val - 5 := Nat.mod_eq_of_lt (by omega)
+        simp [hadj, hmod]
+    rw [hc]
+    have hcases : u.val = 5 ∨ u.val = 6 ∨ u.val = 7 ∨ u.val = 8 ∨ u.val = 9 := by omega
+    rcases hcases with hu | hu | hu | hu | hu
+    · rw [show (⟨(u.val - 5) % 5, Nat.mod_lt _ (by decide)⟩ : Fin 5) = ⟨0, by decide⟩ from Fin.ext (by dsimp; omega)]; decide
+    · rw [show (⟨(u.val - 5) % 5, Nat.mod_lt _ (by decide)⟩ : Fin 5) = ⟨1, by decide⟩ from Fin.ext (by dsimp; omega)]; decide
+    · rw [show (⟨(u.val - 5) % 5, Nat.mod_lt _ (by decide)⟩ : Fin 5) = ⟨2, by decide⟩ from Fin.ext (by dsimp; omega)]; decide
+    · rw [show (⟨(u.val - 5) % 5, Nat.mod_lt _ (by decide)⟩ : Fin 5) = ⟨3, by decide⟩ from Fin.ext (by dsimp; omega)]; decide
+    · rw [show (⟨(u.val - 5) % 5, Nat.mod_lt _ (by decide)⟩ : Fin 5) = ⟨4, by decide⟩ from Fin.ext (by dsimp; omega)]; decide
+  unfold degIn at hK5 hC5 ⊢
+  have hsp := countFin_split setK5 (fun v => setC v && H.adj u v)
+  have h1 : countFin (fun v => setK5 v && (setC v && H.adj u v)) =
+      countFin (fun v => setK5 v && H.adj u v) :=
+    countFin_congr (fun v => by
+      cases hk : setK5 v <;> cases hc : setC v <;> simp
+      simp only [setK5, setC, decide_eq_true_eq, decide_eq_false_iff_not] at hk hc; omega)
+  have h2 : countFin (fun v => !(setK5 v) && (setC v && H.adj u v)) =
+      countFin (fun v => setC5 v && H.adj u v) :=
+    countFin_congr (fun v => by
+      cases hk : setK5 v <;> cases hc : setC v <;> cases hc5 : setC5 v <;> simp <;>
+        (simp only [setK5, setC, setC5, decide_eq_true_eq, decide_eq_false_iff_not, Bool.and_eq_true] at hk hc hc5; omega))
+  omega
+
+private theorem k5c5_edgeCountOn_C {H : FinGraph 17} (h : IsK5JoinC5 H) :
+    edgeCountOn H setC = 40 := by
+  unfold edgeCountOn
+  have hc : sumFin (fun u : Fin 17 => if setC u then degIn H setC u else 0) =
+      sumFin (fun u : Fin 17 => if setK5 u then 9 else if setC5 u then 7 else 0) := by
+    apply sumFin_congr; intro u
+    by_cases h5 : u.val < 5
+    · simp [setC, setK5, h5, (by omega : u.val < 10), k5c5_degC_K5 h u h5]
+    · by_cases h10 : u.val < 10
+      · simp [setC, setK5, setC5, h5, h10, k5c5_degC_C5 h u (by omega) h10]
+      · simp [setC, setK5, setC5, h5, h10]
+  rw [hc]
+  decide
+
+private theorem r10_edge_partition (H : FinGraph 17) (hK5C5 : IsK5JoinC5 H)
+    (hi01 : H.adj ⟨14, lt17_14⟩ ⟨15, lt17_15⟩ = false)
+    (hi02 : H.adj ⟨14, lt17_14⟩ ⟨16, lt17_16⟩ = false)
+    (hi12 : H.adj ⟨15, lt17_15⟩ ⟨16, lt17_16⟩ = false) :
+    edgeCount H = 40 + edgeCountBetween H setI2 setK5 + edgeCountBetween H setI2 setC5 +
+      edgeCountBetween H setR setC + edgeCountBetween H setI2 setR + edgeCountOn H setR := by
+  have hdeg_sp : ∀ u : Fin 17, deg H u = degIn H setC u + degIn H setR u + degIn H setI2 u := by
+    intro u; unfold deg degIn
+    have sp1 := countFin_split setC (fun v => H.adj u v)
+    have sp2 := countFin_split setR (fun v => !(setC v) && H.adj u v)
+    have h1 : countFin (fun v => setR v && (!(setC v) && H.adj u v)) =
+        countFin (fun v => setR v && H.adj u v) :=
+      countFin_congr (fun v => by
+        cases hr : setR v <;> cases hc : setC v <;> simp
+        simp only [setR, setC, decide_eq_true_eq, Bool.and_eq_true] at hr hc; omega)
+    have h2 : countFin (fun v => !(setR v) && (!(setC v) && H.adj u v)) =
+        countFin (fun v => setI2 v && H.adj u v) :=
+      countFin_congr (fun v => by
+        cases hr : setR v <;> cases hc : setC v <;> cases hi : setI2 v <;> simp <;>
+          (simp only [setR, setC, setI2, decide_eq_true_eq, decide_eq_false_iff_not, Bool.and_eq_true] at hr hc hi; omega))
+    omega
+  have hI2_zero : edgeCountBetween H setI2 setI2 = 0 := by
+    unfold edgeCountBetween
+    rw [sumFin_congr (g := fun _ => 0)]
+    · exact sumFin_zero 17
+    · intro u
+      by_cases hu : 14 ≤ u.val
+      · simp only [setI2, hu, decide_true, ↓reduceIte]
+        apply countFin_eq_zero_iff.mpr; intro v
+        by_cases hv : 14 ≤ v.val
+        · simp only [setI2, hv, decide_true, Bool.true_and]
+          have huc : u.val = 14 ∨ u.val = 15 ∨ u.val = 16 := by omega
+          have hvc : v.val = 14 ∨ v.val = 15 ∨ v.val = 16 := by omega
+          have hu_eq : u = ⟨14, lt17_14⟩ ∨ u = ⟨15, lt17_15⟩ ∨ u = ⟨16, lt17_16⟩ := by
+            rcases huc with h1 | h1 | h1
+            · exact Or.inl (Fin.ext h1)
+            · exact Or.inr (Or.inl (Fin.ext h1))
+            · exact Or.inr (Or.inr (Fin.ext h1))
+          have hv_eq : v = ⟨14, lt17_14⟩ ∨ v = ⟨15, lt17_15⟩ ∨ v = ⟨16, lt17_16⟩ := by
+            rcases hvc with h2 | h2 | h2
+            · exact Or.inl (Fin.ext h2)
+            · exact Or.inr (Or.inl (Fin.ext h2))
+            · exact Or.inr (Or.inr (Fin.ext h2))
+          rcases hu_eq with rfl | rfl | rfl <;> rcases hv_eq with rfl | rfl | rfl
+          · exact H.loopless _
+          · exact hi01
+          · exact hi02
+          · rw [H.symm]; exact hi01
+          · exact H.loopless _
+          · exact hi12
+          · rw [H.symm]; exact hi02
+          · rw [H.symm]; exact hi12
+          · exact H.loopless _
+        · simp [setI2, hv]
+      · simp [setI2, hu]
+  have hI2C_split : edgeCountBetween H setI2 setC =
+      edgeCountBetween H setI2 setK5 + edgeCountBetween H setI2 setC5 := by
+    unfold edgeCountBetween
+    rw [← sumFin_add]
+    apply sumFin_congr; intro u
+    cases hi : setI2 u
+    · simp
+    · simp only [↓reduceIte]; unfold degIn
+      have sp := countFin_split setK5 (fun v => setC v && H.adj u v)
+      have h1 : countFin (fun v => setK5 v && (setC v && H.adj u v)) = countFin (fun v => setK5 v && H.adj u v) :=
+        countFin_congr (fun v => by
+          cases hk : setK5 v <;> cases hc : setC v <;> simp
+          simp only [setK5, setC, decide_eq_true_eq, decide_eq_false_iff_not] at hk hc; omega)
+      have h2 : countFin (fun v => !(setK5 v) && (setC v && H.adj u v)) = countFin (fun v => setC5 v && H.adj u v) :=
+        countFin_congr (fun v => by
+          cases hk : setK5 v <;> cases hc : setC v <;> cases hc5 : setC5 v <;> simp <;>
+            (simp only [setK5, setC, setC5, decide_eq_true_eq, decide_eq_false_iff_not, Bool.and_eq_true] at hk hc hc5; omega))
+      omega
+  have hpart : ∀ g : Fin 17 → Nat,
+      sumFin g =
+      sumFin (fun u => if setC u then g u else 0) +
+      sumFin (fun u => if setR u then g u else 0) +
+      sumFin (fun u => if setI2 u then g u else 0) := by
+    intro g; rw [← sumFin_add, ← sumFin_add]
+    apply sumFin_congr; intro u
+    cases hc : setC u <;> cases hr : setR u <;> cases hi : setI2 u <;> simp <;>
+      (simp only [setC, setR, setI2, decide_eq_true_eq, decide_eq_false_iff_not, Bool.and_eq_true] at hc hr hi; omega)
+  have h2 : edgeCount2 H =
+      sumFin (fun u => if setC u then degIn H setC u else 0) +
+      sumFin (fun u => if setR u then degIn H setR u else 0) +
+      2 * edgeCountBetween H setR setC +
+      2 * edgeCountBetween H setI2 setC +
+      2 * edgeCountBetween H setI2 setR := by
+    unfold edgeCount2
+    rw [sumFin_congr hdeg_sp, sumFin_add, sumFin_add, hpart (degIn H setC),
+        hpart (degIn H setR), hpart (degIn H setI2)]
+    have sCR := degIn_symm_sum H setC setR
+    have sCI := degIn_symm_sum H setC setI2
+    have sRI := degIn_symm_sum H setR setI2
+    unfold edgeCountBetween at hI2_zero ⊢
+    omega
+  have heC := k5c5_edgeCountOn_C hK5C5
+  have hevC := even_sumFin_masked_adj H setC
+  have hevR := even_sumFin_masked_adj H setR
+  unfold edgeCount edgeCountOn at heC ⊢
+  omega
+
+private theorem r10_indep3_hits_I2 {G : FinGraph 20} {v0 v1 v2 : Fin 20}
+    {emb : Fin 17 → Fin 20} (hind : IndepAtMost3 G) (hemb : IsTripleComplement v0 v1 v2 emb)
+    (hi01 : (induce G emb).adj ⟨14, lt17_14⟩ ⟨15, lt17_15⟩ = false)
+    (hi02 : (induce G emb).adj ⟨14, lt17_14⟩ ⟨16, lt17_16⟩ = false)
+    (hi12 : (induce G emb).adj ⟨15, lt17_15⟩ ⟨16, lt17_16⟩ = false)
+    (u : Fin 17) (hu : u.val < 14) :
+    1 ≤ degIn (induce G emb) setI2 u := by
+  let H := induce G emb
+  have h14 : emb u ≠ emb ⟨14, lt17_14⟩ := fun h => by
+    have := congrArg Fin.val (hemb.1 _ _ h); dsimp at this; omega
+  have h15 : emb u ≠ emb ⟨15, lt17_15⟩ := fun h => by
+    have := congrArg Fin.val (hemb.1 _ _ h); dsimp at this; omega
+  have h16 : emb u ≠ emb ⟨16, lt17_16⟩ := fun h => by
+    have := congrArg Fin.val (hemb.1 _ _ h); dsimp at this; omega
+  have h45 : emb ⟨14, lt17_14⟩ ≠ emb ⟨15, lt17_15⟩ := fun h => by
+    have := congrArg Fin.val (hemb.1 _ _ h); dsimp at this; omega
+  have h46 : emb ⟨14, lt17_14⟩ ≠ emb ⟨16, lt17_16⟩ := fun h => by
+    have := congrArg Fin.val (hemb.1 _ _ h); dsimp at this; omega
+  have h56 : emb ⟨15, lt17_15⟩ ≠ emb ⟨16, lt17_16⟩ := fun h => by
+    have := congrArg Fin.val (hemb.1 _ _ h); dsimp at this; omega
+  rcases hind (emb u) (emb ⟨14, lt17_14⟩) (emb ⟨15, lt17_15⟩) (emb ⟨16, lt17_16⟩)
+      h14 h15 h16 h45 h46 h56 with h | h | h | h | h | h
+  · exact countFin_ge_1 (p := fun v => setI2 v && H.adj u v) ⟨14, lt17_14⟩ (by rw [show H.adj u ⟨14, lt17_14⟩ = true from h]; decide)
+  · exact countFin_ge_1 (p := fun v => setI2 v && H.adj u v) ⟨15, lt17_15⟩ (by rw [show H.adj u ⟨15, lt17_15⟩ = true from h]; decide)
+  · exact countFin_ge_1 (p := fun v => setI2 v && H.adj u v) ⟨16, lt17_16⟩ (by rw [show H.adj u ⟨16, lt17_16⟩ = true from h]; decide)
+  · rw [show G.adj (emb ⟨14, lt17_14⟩) (emb ⟨15, lt17_15⟩) = false from hi01] at h
+    exact absurd h (by decide)
+  · rw [show G.adj (emb ⟨14, lt17_14⟩) (emb ⟨16, lt17_16⟩) = false from hi02] at h
+    exact absurd h (by decide)
+  · rw [show G.adj (emb ⟨15, lt17_15⟩) (emb ⟨16, lt17_16⟩) = false from hi12] at h
+    exact absurd h (by decide)
+
+
+private theorem r10_common_facts
+    {G : FinGraph 20} {v0 v1 v2 : Fin 20} {emb : Fin 17 → Fin 20}
+    (hind : IndepAtMost3 G) (hE1 : SatisfiesCorE1 G) (htrip : IsIndepTriple G v0 v1 v2)
+    (hemb : IsTripleComplement v0 v1 v2 emb)
+    (_hK5C5 : IsK5JoinC5 (induce G emb))
+    (hi01 : (induce G emb).adj ⟨14, lt17_14⟩ ⟨15, lt17_15⟩ = false)
+    (hi02 : (induce G emb).adj ⟨14, lt17_14⟩ ⟨16, lt17_16⟩ = false)
+    (hi12 : (induce G emb).adj ⟨15, lt17_15⟩ ⟨16, lt17_16⟩ = false) :
+    (∀ v : Fin 17, 8 ≤ deg (induce G emb) v) ∧
+    (5 ≤ edgeCountBetween (induce G emb) setI2 setC5) ∧
+    (32 ≤ edgeCountBetween (induce G emb) setR setC +
+          edgeCountBetween (induce G emb) setI2 setR +
+          2 * edgeCountOn (induce G emb) setR) ∧
+    (edgeCountOn (induce G emb) setR ≤ 6) ∧
+    (edgeCountBetween (induce G emb) setI2 setR ≤ 12) ∧
+    (edgeCountBetween (induce G emb) setI2 setK5 +
+     edgeCountBetween (induce G emb) setI2 setC5 +
+     edgeCountBetween (induce G emb) setI2 setR =
+     deg (induce G emb) ⟨14, lt17_14⟩ +
+     deg (induce G emb) ⟨15, lt17_15⟩ +
+     deg (induce G emb) ⟨16, lt17_16⟩) := by
+  let H := induce G emb
+  have hminH : ∀ v : Fin 17, 8 ≤ deg H v := fun v => graph_H_min_deg_8 hE1 htrip hemb v
+  have hI2C5 : 5 ≤ edgeCountBetween H setI2 setC5 := by
+    rw [edgeCountBetween, degIn_symm_sum H setI2 setC5]
+    have hrow : ∀ u : Fin 17, (if setC5 u then 1 else 0) ≤ (if setC5 u then degIn H setI2 u else 0) := by
+      intro u; cases hu : setC5 u
+      · simp
+      · simp only [setC5, decide_eq_true_eq, Bool.and_eq_true] at hu
+        simp only [↓reduceIte]
+        exact r10_indep3_hits_I2 hind hemb hi01 hi02 hi12 u (by omega)
+    have hs := sumFin_le_of_le hrow
+    rw [sumFin_eq_countFin] at hs
+    have hc5 : countFin setC5 = 5 := by decide
+    omega
+  have hdegR : 32 ≤ edgeCountBetween H setR setC + edgeCountBetween H setI2 setR + 2 * edgeCountOn H setR := by
+    have hrow : ∀ u : Fin 17, (if setR u then 8 else 0) ≤
+        (if setR u then degIn H setC u else 0) +
+        (if setR u then degIn H setI2 u else 0) +
+        (if setR u then degIn H setR u else 0) := by
+      intro u; cases hu : setR u
+      · simp
+      · simp only [↓reduceIte]
+        have hsp1 := countFin_split setC (fun v => H.adj u v)
+        have hsp2 := countFin_split setR (fun v => !(setC v) && H.adj u v)
+        have h1 : countFin (fun v => setR v && (!(setC v) && H.adj u v)) = degIn H setR u :=
+          countFin_congr (fun v => by
+            cases hr : setR v <;> cases hc : setC v <;> simp
+            simp only [setR, setC, decide_eq_true_eq, Bool.and_eq_true] at hr hc; omega)
+        have h2 : countFin (fun v => !(setR v) && (!(setC v) && H.adj u v)) = degIn H setI2 u :=
+          countFin_congr (fun v => by
+            cases hr : setR v <;> cases hc : setC v <;> cases hi : setI2 v <;> simp <;>
+              (simp only [setR, setC, setI2, decide_eq_true_eq, decide_eq_false_iff_not, Bool.and_eq_true] at hr hc hi; omega))
+        have := hminH u; unfold deg degIn at *; omega
+    have hs := sumFin_le_of_le hrow
+    rw [sumFin_add, sumFin_add] at hs
+    have hl : sumFin (fun u : Fin 17 => if setR u then 8 else 0) = 32 := by decide
+    have sRI := degIn_symm_sum H setR setI2
+    have hevR := even_sumFin_masked_adj H setR
+    unfold edgeCountBetween edgeCountOn
+    omega
+  have heR_le : edgeCountOn H setR ≤ 6 := by
+    unfold edgeCountOn
+    have hrow : ∀ u : Fin 17, (if setR u then degIn H setR u else 0) ≤ (if setR u then 3 else 0) := by
+      intro u; cases hu : setR u
+      · simp
+      · simp only [↓reduceIte]
+        have hle := countFin_le_of_imp (fun v => setR v && H.adj u v) (fun v => setR v && (v != u))
+          (fun v hv => by
+            have ⟨hr, ha⟩ := (Bool.and_eq_true _ _).mp hv
+            have hne : v ≠ u := fun h => by subst h; rw [H.loopless] at ha; exact Bool.false_ne_true ha
+            simp [hr, bne_iff_ne.mpr hne])
+        have her := countFin_erase setR u hu
+        have h4 : countFin setR = 4 := by decide
+        unfold degIn; omega
+    have hs := sumFin_le_of_le hrow
+    have hr : sumFin (fun u : Fin 17 => if setR u then 3 else 0) = 12 := by decide
+    omega
+  have heI2R_le : edgeCountBetween H setI2 setR ≤ 12 := by
+    unfold edgeCountBetween
+    have hrow : ∀ u : Fin 17, (if setI2 u then degIn H setR u else 0) ≤ (if setI2 u then 4 else 0) := by
+      intro u; cases hu : setI2 u
+      · simp
+      · simp only [↓reduceIte]
+        have hle := countFin_le_of_imp (fun v => setR v && H.adj u v) setR
+          (fun v hv => (Bool.and_eq_true _ _).mp hv |>.1)
+        have h4 : countFin setR = 4 := by decide
+        unfold degIn; omega
+    have hs := sumFin_le_of_le hrow
+    have hr : sumFin (fun u : Fin 17 => if setI2 u then 4 else 0) = 12 := by decide
+    omega
+  have hI2M : edgeCountBetween H setI2 setK5 + edgeCountBetween H setI2 setC5 + edgeCountBetween H setI2 setR =
+      deg H ⟨14, lt17_14⟩ + deg H ⟨15, lt17_15⟩ + deg H ⟨16, lt17_16⟩ := by
+    have hrow : ∀ u : Fin 17, setI2 u = true →
+        deg H u = degIn H setK5 u + degIn H setC5 u + degIn H setR u := by
+      intro u hu
+      have h14 : 14 ≤ u.val := of_decide_eq_true hu
+      have hnoI2 : degIn H setI2 u = 0 := by
+        apply countFin_eq_zero_iff.mpr; intro v
+        by_cases hv : 14 ≤ v.val
+        · simp only [setI2, hv, decide_true, Bool.true_and]
+          have huc : u.val = 14 ∨ u.val = 15 ∨ u.val = 16 := by omega
+          have hvc : v.val = 14 ∨ v.val = 15 ∨ v.val = 16 := by omega
+          have hu_eq : u = ⟨14, lt17_14⟩ ∨ u = ⟨15, lt17_15⟩ ∨ u = ⟨16, lt17_16⟩ := by
+            rcases huc with h1 | h1 | h1
+            · exact Or.inl (Fin.ext h1)
+            · exact Or.inr (Or.inl (Fin.ext h1))
+            · exact Or.inr (Or.inr (Fin.ext h1))
+          have hv_eq : v = ⟨14, lt17_14⟩ ∨ v = ⟨15, lt17_15⟩ ∨ v = ⟨16, lt17_16⟩ := by
+            rcases hvc with h2 | h2 | h2
+            · exact Or.inl (Fin.ext h2)
+            · exact Or.inr (Or.inl (Fin.ext h2))
+            · exact Or.inr (Or.inr (Fin.ext h2))
+          rcases hu_eq with rfl | rfl | rfl <;> rcases hv_eq with rfl | rfl | rfl
+          · exact H.loopless _
+          · exact hi01
+          · exact hi02
+          · rw [H.symm]; exact hi01
+          · exact H.loopless _
+          · exact hi12
+          · rw [H.symm]; exact hi02
+          · rw [H.symm]; exact hi12
+          · exact H.loopless _
+        · simp [setI2, hv]
+      have sp1 := countFin_split setK5 (fun v => H.adj u v)
+      have sp2 := countFin_split setC5 (fun v => !(setK5 v) && H.adj u v)
+      have sp3 := countFin_split setR (fun v => !(setC5 v) && (!(setK5 v) && H.adj u v))
+      have h1 : countFin (fun v => setC5 v && (!(setK5 v) && H.adj u v)) = degIn H setC5 u :=
+        countFin_congr (fun v => by
+          cases h5 : setC5 v <;> cases hk : setK5 v <;> simp
+          simp only [setC5, setK5, decide_eq_true_eq, Bool.and_eq_true] at h5 hk; omega)
+      have h2 : countFin (fun v => setR v && (!(setC5 v) && (!(setK5 v) && H.adj u v))) = degIn H setR u :=
+        countFin_congr (fun v => by
+          cases hr : setR v <;> cases h5 : setC5 v <;> cases hk : setK5 v <;> simp <;>
+            (simp only [setR, setC5, setK5, decide_eq_true_eq, decide_eq_false_iff_not, Bool.and_eq_true] at hr h5 hk; omega))
+      have h3 : countFin (fun v => !(setR v) && (!(setC5 v) && (!(setK5 v) && H.adj u v))) = degIn H setI2 u :=
+        countFin_congr (fun v => by
+          cases hr : setR v <;> cases h5 : setC5 v <;> cases hk : setK5 v <;> cases hi : setI2 v <;> simp <;>
+            (simp only [setR, setC5, setK5, setI2, decide_eq_true_eq, decide_eq_false_iff_not, Bool.and_eq_true] at hr h5 hk hi; omega))
+      unfold deg degIn at *; omega
+    unfold edgeCountBetween
+    rw [← sumFin_add, ← sumFin_add]
+    have hc : sumFin (fun u : Fin 17 =>
+        (if setI2 u then degIn H setK5 u else 0) +
+        (if setI2 u then degIn H setC5 u else 0) +
+        (if setI2 u then degIn H setR u else 0)) =
+        sumFin (fun u : Fin 17 => if setI2 u then deg H u else 0) := by
+      apply sumFin_congr; intro u
+      cases hu : setI2 u
+      · simp
+      · simp [hrow u hu]
+    rw [hc]
+    have e16 := sumFin_erase_masked setI2 (deg H) ⟨16, lt17_16⟩ (by decide)
+    have e15 := sumFin_erase_masked (fun u : Fin 17 => setI2 u && (u != ⟨16, lt17_16⟩)) (deg H) ⟨15, lt17_15⟩ (by decide)
+    have e14 := sumFin_erase_masked (fun u : Fin 17 => setI2 u && (u != ⟨16, lt17_16⟩) && (u != ⟨15, lt17_15⟩)) (deg H) ⟨14, lt17_14⟩ (by decide)
+    have hz : sumFin (fun u : Fin 17 => if setI2 u && (u != ⟨16, lt17_16⟩) && (u != ⟨15, lt17_15⟩) && (u != ⟨14, lt17_14⟩) then deg H u else 0) = 0 := by
+      rw [sumFin_congr (g := fun _ => 0)]
+      · exact sumFin_zero 17
+      · intro u
+        have hf : (setI2 u && (u != ⟨16, lt17_16⟩) && (u != ⟨15, lt17_15⟩) && (u != ⟨14, lt17_14⟩)) = false := by
+          by_cases h14 : 14 ≤ u.val
+          · have huc : u.val = 14 ∨ u.val = 15 ∨ u.val = 16 := by omega
+            rcases huc with h | h | h
+            · rw [show u = ⟨14, lt17_14⟩ from Fin.ext h]; decide
+            · rw [show u = ⟨15, lt17_15⟩ from Fin.ext h]; decide
+            · rw [show u = ⟨16, lt17_16⟩ from Fin.ext h]; decide
+          · simp [setI2, h14]
+        rw [hf]; rfl
+    rw [hz, Nat.zero_add] at e14
+    rw [← e16, ← e15, ← e14]
+  exact ⟨hminH, hI2C5, hdegR, heR_le, heI2R_le, hI2M⟩
+
+private theorem degIn_I2_eq_sum (H : FinGraph 17) (u : Fin 17) :
+    degIn H setI2 u =
+      (if H.adj u ⟨14, lt17_14⟩ then 1 else 0) +
+      (if H.adj u ⟨15, lt17_15⟩ then 1 else 0) +
+      (if H.adj u ⟨16, lt17_16⟩ then 1 else 0) := by
+  unfold degIn
+  rw [← sumFin_eq_countFin]
+  have e16 := sumFin_erase_masked setI2 (fun v => if H.adj u v then 1 else 0) ⟨16, lt17_16⟩ (by decide)
+  have e15 := sumFin_erase_masked (fun v => setI2 v && (v != ⟨16, lt17_16⟩)) (fun v => if H.adj u v then 1 else 0) ⟨15, lt17_15⟩ (by decide)
+  have e14 := sumFin_erase_masked (fun v => setI2 v && (v != ⟨16, lt17_16⟩) && (v != ⟨15, lt17_15⟩)) (fun v => if H.adj u v then 1 else 0) ⟨14, lt17_14⟩ (by decide)
+  have hz : sumFin (fun v : Fin 17 => if setI2 v && (v != ⟨16, lt17_16⟩) && (v != ⟨15, lt17_15⟩) && (v != ⟨14, lt17_14⟩) then (if H.adj u v then 1 else 0) else 0) = 0 := by
+    rw [sumFin_congr (g := fun _ => 0)]
+    · exact sumFin_zero 17
+    · intro v
+      have hf : (setI2 v && (v != ⟨16, lt17_16⟩) && (v != ⟨15, lt17_15⟩) && (v != ⟨14, lt17_14⟩)) = false := by
+        by_cases h14 : 14 ≤ v.val
+        · have hvc : v.val = 14 ∨ v.val = 15 ∨ v.val = 16 := by omega
+          rcases hvc with h | h | h
+          · rw [show v = ⟨14, lt17_14⟩ from Fin.ext h]; decide
+          · rw [show v = ⟨15, lt17_15⟩ from Fin.ext h]; decide
+          · rw [show v = ⟨16, lt17_16⟩ from Fin.ext h]; decide
+        · simp [setI2, h14]
+      rw [hf]; rfl
+  have heq : sumFin (fun v : Fin 17 => if setI2 v && H.adj u v then 1 else 0) =
+      sumFin (fun v : Fin 17 => if setI2 v then (if H.adj u v then 1 else 0) else 0) :=
+    sumFin_congr (fun v => by cases setI2 v <;> cases H.adj u v <;> simp)
+  rw [hz, Nat.zero_add] at e14
+  rw [heq, ← e16, ← e15, ← e14]
+
+private theorem deg_split_CRI (H : FinGraph 17) (u : Fin 17) :
+    deg H u = degIn H setC u + degIn H setR u + degIn H setI2 u := by
+  unfold deg degIn
+  have sp1 := countFin_split setC (fun v => H.adj u v)
+  have sp2 := countFin_split setR (fun v => !(setC v) && H.adj u v)
+  have h1 : countFin (fun v => setR v && (!(setC v) && H.adj u v)) =
+      countFin (fun v => setR v && H.adj u v) :=
+    countFin_congr (fun v => by
+      cases hr : setR v <;> cases hc : setC v <;> simp
+      simp only [setR, setC, decide_eq_true_eq, Bool.and_eq_true] at hr hc; omega)
+  have h2 : countFin (fun v => !(setR v) && (!(setC v) && H.adj u v)) =
+      countFin (fun v => setI2 v && H.adj u v) :=
+    countFin_congr (fun v => by
+      cases hr : setR v <;> cases hc : setC v <;> cases hi : setI2 v <;> simp <;>
+        (simp only [setR, setC, setI2, decide_eq_true_eq, decide_eq_false_iff_not, Bool.and_eq_true] at hr hc hi; omega))
+  omega
+
+theorem bucket2_r10_e80_graph_eliminated
+    {G : FinGraph 20} {v0 v1 v2 : Fin 20} {emb : Fin 17 → Fin 20}
+    (hind : IndepAtMost3 G)
+    (hE1 : SatisfiesCorE1 G)
+    (heG : edgeCount G ≤ 108)
+    (htrip : IsIndepTriple G v0 v1 v2)
+    (hemb : IsTripleComplement v0 v1 v2 emb)
+    (he0 : ∀ a b c : Fin 20, IsIndepTriple G a b c →
+      ∀ emb' : Fin 17 → Fin 20, IsTripleComplement a b c emb' →
+        80 ≤ edgeCount (induce G emb'))
+    (heH : edgeCount (induce G emb) ≤ 80)
+    (hK5C5 : IsK5JoinC5 (induce G emb))
+    (hi01 : (induce G emb).adj ⟨14, lt17_14⟩ ⟨15, lt17_15⟩ = false)
+    (hi02 : (induce G emb).adj ⟨14, lt17_14⟩ ⟨16, lt17_16⟩ = false)
+    (hi12 : (induce G emb).adj ⟨15, lt17_15⟩ ⟨16, lt17_16⟩ = false) :
+    False := by
+  let H := induce G emb
+  obtain ⟨hminH, hI2C5, hdegR, heR_le, _, _⟩ :=
+    r10_common_facts hind hE1 htrip hemb hK5C5 hi01 hi02 hi12
+  have hceil : ∀ a b c : Fin 17, a ≠ b → a ≠ c → b ≠ c →
+      H.adj a b = false → H.adj a c = false → H.adj b c = false →
+      deg H a + deg H b + deg H c ≤ 25 := fun a b c hab hac hbc h1 h2 h3 => by
+    have hcb := graph_cascading_triple_deg_sum_bound hind heG htrip hemb he0 (a := a) (b := b) (c := c) ⟨hab, hbc, hac, h1, h3, h2⟩
+    change deg H a + deg H b + deg H c + 80 ≤ 105 at hcb; omega
+  have hI2K5 : 10 ≤ edgeCountBetween H setI2 setK5 := by
+    rw [edgeCountBetween, degIn_symm_sum H setI2 setK5]
+    have hrow : ∀ u : Fin 17, (if setK5 u then 2 else 0) ≤ (if setK5 u then degIn H setI2 u else 0) := by
+      intro u; cases hu : setK5 u
+      · simp
+      · simp only [↓reduceIte]
+        have hu5 : u.val < 5 := of_decide_eq_true hu
+        have h1 := r10_indep3_hits_I2 hind hemb hi01 hi02 hi12 u (by omega)
+        have hC9 := k5c5_degC_K5 hK5C5 u hu5
+        have hdu : 10 ≤ deg H u := by
+          have hs := deg_split_CRI H u
+          change deg H u = degIn H setC u + degIn H setR u + degIn H setI2 u at hs
+          have hC9' : degIn H setC u = 9 := hC9
+          have h1' : 1 ≤ degIn H setI2 u := h1
+          omega
+        have hclq : ∀ x y : Fin 17, u ≠ x → u ≠ y → x ≠ y →
+            H.adj u x = false → H.adj u y = false → H.adj x y = true :=
+          fun x y hux huy hxy hn1 hn2 =>
+            cascading_e80_deg10_clique H hminH hceil hux huy hxy hn1 hn2 hdu
+        have h2 := cascading_clique_I2_at_least_two H
+          (w := u) (w0 := ⟨14, lt17_14⟩) (w1 := ⟨15, lt17_15⟩) (w2 := ⟨16, lt17_16⟩)
+          (fun h => by subst h; simp at hu5) (fun h => by subst h; simp at hu5)
+          (fun h => by subst h; simp at hu5) (by decide) (by decide) (by decide)
+          hi01 hi02 hi12 hclq
+        rw [degIn_I2_eq_sum]; exact h2
+    have hs := sumFin_le_of_le hrow
+    have hl : sumFin (fun u : Fin 17 => if setK5 u then 2 else 0) = 10 := by decide
+    omega
+  have hpart := r10_edge_partition H hK5C5 hi01 hi02 hi12
+  have heH' : edgeCount H ≤ 80 := heH
+  have hsumH : 40 + edgeCountBetween H setI2 setK5 + edgeCountBetween H setI2 setC5 +
+      edgeCountBetween H setR setC + edgeCountBetween H setI2 setR + edgeCountOn H setR ≤ 80 := by
+    omega
+  exact lemma_H3_r10_e80_impossible rfl hI2K5 hI2C5 hsumH hdegR heR_le
+
+private theorem k5_k1_ge_and_isolated
+    {G : FinGraph 20} {v0 v1 v2 : Fin 20} {emb : Fin 17 → Fin 20}
+    (hind : IndepAtMost3 G) (_hE1 : SatisfiesCorE1 G) (heG : edgeCount G ≤ 108)
+    (htrip : IsIndepTriple G v0 v1 v2) (hemb : IsTripleComplement v0 v1 v2 emb)
+    (he0 : ∀ a b c : Fin 20, IsIndepTriple G a b c →
+      ∀ emb' : Fin 17 → Fin 20, IsTripleComplement a b c emb' →
+        79 ≤ edgeCount (induce G emb'))
+    (hK5C5 : IsK5JoinC5 (induce G emb))
+    (hi01 : (induce G emb).adj ⟨14, lt17_14⟩ ⟨15, lt17_15⟩ = false)
+    (hi02 : (induce G emb).adj ⟨14, lt17_14⟩ ⟨16, lt17_16⟩ = false)
+    (hi12 : (induce G emb).adj ⟨15, lt17_15⟩ ⟨16, lt17_16⟩ = false)
+    (heI2K5_le : edgeCountBetween (induce G emb) setI2 setK5 ≤ 7)
+    (hd14 : deg (induce G emb) ⟨14, lt17_14⟩ = 8)
+    (hd15 : deg (induce G emb) ⟨15, lt17_15⟩ = 8)
+    (hd16 : deg (induce G emb) ⟨16, lt17_16⟩ = 8) :
+    ∃ u0 u1 u2 : Fin 17,
+      u0.val < 5 ∧ u1.val < 5 ∧ u2.val < 5 ∧
+      u0 ≠ u1 ∧ u0 ≠ u2 ∧ u1 ≠ u2 ∧
+      degIn (induce G emb) setI2 u0 = 1 ∧
+      degIn (induce G emb) setI2 u1 = 1 ∧
+      degIn (induce G emb) setI2 u2 = 1 ∧
+      (∀ r : Fin 17, 10 ≤ r.val → r.val < 14 → (induce G emb).adj u0 r = false) ∧
+      (∀ r : Fin 17, 10 ≤ r.val → r.val < 14 → (induce G emb).adj u1 r = false) ∧
+      (∀ r : Fin 17, 10 ≤ r.val → r.val < 14 → (induce G emb).adj u2 r = false) := by
+  let H := induce G emb
+  let isK1 : Fin 17 → Bool := fun u => setK5 u && (degIn H setI2 u == 1)
+  have hk1_ge : 3 ≤ countFin isK1 := by
+    have hrow : ∀ u : Fin 17, (if setK5 u then 2 else 0) ≤
+        (if setK5 u then degIn H setI2 u else 0) + (if isK1 u then 1 else 0) := by
+      intro u; cases hu : setK5 u
+      · simp [isK1, hu]
+      · have hu5 : u.val < 5 := of_decide_eq_true hu
+        have h1 := r10_indep3_hits_I2 hind hemb hi01 hi02 hi12 u (by omega)
+        cases hdeg1 : (degIn H setI2 u == 1)
+        · have hne : degIn H setI2 u ≠ 1 := fun h => by simp [h] at hdeg1
+          have h1' : 1 ≤ degIn H setI2 u := h1
+          simp only [isK1, hu, Bool.true_and, ↓reduceIte]; omega
+        · have heq1 : degIn H setI2 u = 1 := beq_iff_eq.mp hdeg1
+          simp [isK1, hu, heq1]
+    have hs := sumFin_le_of_le hrow
+    rw [sumFin_add, sumFin_eq_countFin] at hs
+    have h2 : sumFin (fun u : Fin 17 => if setK5 u then 2 else 0) = 10 := by decide
+    have hsym := degIn_symm_sum H setI2 setK5
+    have hle' : sumFin (fun u : Fin 17 => if setK5 u then degIn H setI2 u else 0) ≤ 7 := by
+      unfold edgeCountBetween at heI2K5_le; rw [← hsym]; exact heI2K5_le
+    omega
+  obtain ⟨u0, hu0, c0⟩ := pick_from_countFin_pos (p := isK1) (by omega)
+  obtain ⟨u1, hu1, c1⟩ := pick_from_countFin_pos (p := fun x => isK1 x && (x != u0)) (by omega)
+  obtain ⟨u2, hu2, _⟩ := pick_from_countFin_pos (p := fun x => isK1 x && (x != u0) && (x != u1)) (by omega)
+  simp only [Bool.and_eq_true, bne_iff_ne, isK1, beq_iff_eq, setK5, decide_eq_true_eq] at hu0 hu1 hu2
+  have hiso : ∀ u : Fin 17, u.val < 5 → degIn H setI2 u = 1 →
+      ∀ r : Fin 17, 10 ≤ r.val → r.val < 14 → H.adj u r = false := by
+    intro u hu5 hdI2 r hr1 hr2
+    have hC9 := k5c5_degC_K5 hK5C5 u hu5
+    have hsum := degIn_I2_eq_sum H u
+    have hle10 : deg H u ≤ 10 := by
+      have hceil_u : ∀ wa wb : Fin 17, 14 ≤ wa.val → 14 ≤ wb.val → wa ≠ wb →
+          H.adj wa wb = false → deg H wa = 8 → deg H wb = 8 →
+          H.adj u wa = false → H.adj u wb = false → deg H u ≤ 10 := by
+        intro wa wb hwa hwb hne hnab hda hdb hua hub
+        have h1 : u ≠ wa := fun h => by subst h; omega
+        have h2 : u ≠ wb := fun h => by subst h; omega
+        have hcb := graph_cascading_triple_deg_sum_bound hind heG htrip hemb he0
+          (a := u) (b := wa) (c := wb) ⟨h1, hne, h2, hua, hnab, hub⟩
+        change deg H u + deg H wa + deg H wb + 79 ≤ 105 at hcb; omega
+      cases a4 : H.adj u ⟨14, lt17_14⟩ <;> cases a5 : H.adj u ⟨15, lt17_15⟩ <;>
+        cases a6 : H.adj u ⟨16, lt17_16⟩
+      · rw [a4, a5, a6, hdI2] at hsum; simp at hsum
+      · exact hceil_u ⟨14, lt17_14⟩ ⟨15, lt17_15⟩ (by decide) (by decide) (by decide) hi01 hd14 hd15 a4 a5
+      · exact hceil_u ⟨14, lt17_14⟩ ⟨16, lt17_16⟩ (by decide) (by decide) (by decide) hi02 hd14 hd16 a4 a6
+      · rw [a4, a5, a6, hdI2] at hsum; simp at hsum
+      · exact hceil_u ⟨15, lt17_15⟩ ⟨16, lt17_16⟩ (by decide) (by decide) (by decide) hi12 hd15 hd16 a5 a6
+      · rw [a4, a5, a6, hdI2] at hsum; simp at hsum
+      · rw [a4, a5, a6, hdI2] at hsum; simp at hsum
+      · rw [a4, a5, a6, hdI2] at hsum; simp at hsum
+    have hR0 : degIn H setR u = 0 := by
+      have hs := deg_split_CRI H u
+      change deg H u = degIn H setC u + degIn H setR u + degIn H setI2 u at hs
+      have hC9' : degIn H setC u = 9 := hC9
+      omega
+    cases h : H.adj u r
+    · rfl
+    · exfalso
+      have := countFin_ge_1 (p := fun v => setR v && H.adj u v) r
+        (by simp [setR, hr1, hr2, h])
+      unfold degIn at hR0; omega
+  exact ⟨u0, u1, u2, hu0.1, hu1.1.1, hu2.1.1.1,
+    hu1.2.symm, hu2.1.2.symm, hu2.2.symm,
+    hu0.2, hu1.1.2, hu2.1.1.2,
+    hiso u0 hu0.1 hu0.2, hiso u1 hu1.1.1 hu1.1.2, hiso u2 hu2.1.1.1 hu2.1.1.2⟩
+
+private theorem k5c5_canonical_colC (H : FinGraph 17) (hK5C5 : IsK5JoinC5 H)
+    {u0 u1 u2 : Fin 17}
+    (hu0 : u0.val < 5) (hu1 : u1.val < 5) (hu2 : u2.val < 5)
+    (h01 : u0 ≠ u1) (h02 : u0 ≠ u2) (h12 : u1 ≠ u2) :
+    ∃ colC : Fin 17 → Fin 8,
+      (∀ u v : Fin 17, u.val < 10 → v.val < 10 → H.adj u v = true → colC u ≠ colC v) ∧
+      (∀ v : Fin 17, v.val < 10 → colC v = ⟨0, lt8_0⟩ → v = u0) ∧
+      (∀ v : Fin 17, v.val < 10 → colC v = ⟨1, lt8_1⟩ → v = u1) ∧
+      (∀ v : Fin 17, v.val < 10 → colC v = ⟨2, lt8_2⟩ → v = u2) ∧
+      colC u0 = ⟨0, lt8_0⟩ ∧ colC u1 = ⟨1, lt8_1⟩ ∧ colC u2 = ⟨2, lt8_2⟩ := by
+  let isRem : Fin 17 → Bool := fun v => setK5 v && (v != u0) && (v != u1) && (v != u2)
+  have hcnt : countFin isRem = 2 := by
+    have h5 : countFin setK5 = 5 := by decide
+    have e0 := countFin_erase setK5 u0 (by simp [setK5, hu0])
+    have e1 := countFin_erase (fun v => setK5 v && (v != u0)) u1 (by
+      simp [setK5, hu1, bne_iff_ne.mpr h01.symm])
+    have e2 := countFin_erase (fun v => setK5 v && (v != u0) && (v != u1)) u2 (by
+      simp [setK5, hu2, bne_iff_ne.mpr h02.symm, bne_iff_ne.mpr h12.symm])
+    have e2' : countFin isRem + 1 = countFin (fun v => setK5 v && (v != u0) && (v != u1)) := e2
+    omega
+  obtain ⟨u3, hu3, _⟩ := pick_from_countFin_pos (p := isRem) (by omega)
+  simp only [isRem, Bool.and_eq_true, bne_iff_ne, setK5, decide_eq_true_eq] at hu3
+  let colC : Fin 17 → Fin 8 := fun v =>
+    if v = u0 then ⟨0, by decide⟩
+    else if v = u1 then ⟨1, by decide⟩
+    else if v = u2 then ⟨2, by decide⟩
+    else if v = u3 then ⟨3, by decide⟩
+    else if v.val < 5 then ⟨4, by decide⟩
+    else if v.val = 5 || v.val = 7 then ⟨5, by decide⟩
+    else if v.val = 6 || v.val = 8 then ⟨6, by decide⟩
+    else ⟨7, by decide⟩
+  have hK5_inj : ∀ a b : Fin 17, a.val < 5 → b.val < 5 → a ≠ b → colC a ≠ colC b := by
+    intro a b ha hb hne heq
+    have hc_val : ∀ x : Fin 17, x.val < 5 →
+        (x = u0 ∧ colC x = ⟨0, by decide⟩) ∨
+        (x = u1 ∧ colC x = ⟨1, by decide⟩) ∨
+        (x = u2 ∧ colC x = ⟨2, by decide⟩) ∨
+        (x = u3 ∧ colC x = ⟨3, by decide⟩) ∨
+        (x ≠ u0 ∧ x ≠ u1 ∧ x ≠ u2 ∧ x ≠ u3 ∧ colC x = ⟨4, by decide⟩) := by
+      intro x hx
+      by_cases h0 : x = u0
+      · exact Or.inl ⟨h0, by simp [colC, h0]⟩
+      · by_cases h1 : x = u1
+        · exact Or.inr (Or.inl ⟨h1, by simp [colC, h1, h01.symm]⟩)
+        · by_cases h2 : x = u2
+          · exact Or.inr (Or.inr (Or.inl ⟨h2, by simp [colC, h2, h02.symm, h12.symm]⟩))
+          · by_cases h3 : x = u3
+            · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨h3, by simp [colC, h3, hu3.1.1.2, hu3.1.2, hu3.2]⟩)))
+            · exact Or.inr (Or.inr (Or.inr (Or.inr ⟨h0, h1, h2, h3, by simp [colC, h0, h1, h2, h3, hx]⟩)))
+    have hrem : countFin (fun v : Fin 17 => isRem v && (v != u3)) = 1 := by
+      have h3p : isRem u3 = true := by
+        simp [isRem, setK5, hu3.1.1.1, bne_iff_ne.mpr hu3.1.1.2,
+          bne_iff_ne.mpr hu3.1.2, bne_iff_ne.mpr hu3.2]
+      have := countFin_erase isRem u3 h3p; omega
+    rcases hc_val a ha with ⟨ha', hca⟩ | ⟨ha', hca⟩ | ⟨ha', hca⟩ | ⟨ha', hca⟩ | ⟨an0, an1, an2, an3, hca⟩ <;>
+    rcases hc_val b hb with ⟨hb', hcb⟩ | ⟨hb', hcb⟩ | ⟨hb', hcb⟩ | ⟨hb', hcb⟩ | ⟨bn0, bn1, bn2, bn3, hcb⟩
+    · exact hne (ha'.trans hb'.symm)
+    · rw [hca, hcb] at heq; exact absurd heq (by decide)
+    · rw [hca, hcb] at heq; exact absurd heq (by decide)
+    · rw [hca, hcb] at heq; exact absurd heq (by decide)
+    · rw [hca, hcb] at heq; exact absurd heq (by decide)
+    · rw [hca, hcb] at heq; exact absurd heq (by decide)
+    · exact hne (ha'.trans hb'.symm)
+    · rw [hca, hcb] at heq; exact absurd heq (by decide)
+    · rw [hca, hcb] at heq; exact absurd heq (by decide)
+    · rw [hca, hcb] at heq; exact absurd heq (by decide)
+    · rw [hca, hcb] at heq; exact absurd heq (by decide)
+    · rw [hca, hcb] at heq; exact absurd heq (by decide)
+    · exact hne (ha'.trans hb'.symm)
+    · rw [hca, hcb] at heq; exact absurd heq (by decide)
+    · rw [hca, hcb] at heq; exact absurd heq (by decide)
+    · rw [hca, hcb] at heq; exact absurd heq (by decide)
+    · rw [hca, hcb] at heq; exact absurd heq (by decide)
+    · rw [hca, hcb] at heq; exact absurd heq (by decide)
+    · exact hne (ha'.trans hb'.symm)
+    · rw [hca, hcb] at heq; exact absurd heq (by decide)
+    · rw [hca, hcb] at heq; exact absurd heq (by decide)
+    · rw [hca, hcb] at heq; exact absurd heq (by decide)
+    · rw [hca, hcb] at heq; exact absurd heq (by decide)
+    · rw [hca, hcb] at heq; exact absurd heq (by decide)
+    -- Only case left: both a and b are in isRem \ {u3}, which has size 1!
+    have hpa : (isRem a && (a != u3)) = true := by
+      simp [isRem, setK5, ha, bne_iff_ne.mpr an0, bne_iff_ne.mpr an1, bne_iff_ne.mpr an2, bne_iff_ne.mpr an3]
+    have hpb : (isRem b && (b != u3)) = true := by
+      simp [isRem, setK5, hb, bne_iff_ne.mpr bn0, bne_iff_ne.mpr bn1, bne_iff_ne.mpr bn2, bne_iff_ne.mpr bn3]
+    have := countFin_ge_2 (p := fun v => isRem v && (v != u3)) hne hpa hpb; omega
+  have hK5_lt : ∀ x : Fin 17, x.val < 5 → (colC x).val < 5 := by
+    intro x hx
+    change (if x = u0 then (⟨0, by decide⟩ : Fin 8)
+      else if x = u1 then ⟨1, by decide⟩
+      else if x = u2 then ⟨2, by decide⟩
+      else if x = u3 then ⟨3, by decide⟩
+      else if x.val < 5 then ⟨4, by decide⟩
+      else if x.val = 5 || x.val = 7 then ⟨5, by decide⟩
+      else if x.val = 6 || x.val = 8 then ⟨6, by decide⟩
+      else ⟨7, by decide⟩).val < 5
+    by_cases h0 : x = u0
+    · rw [ite_eq_left h0]; decide
+    · rw [ite_eq_right h0]
+      by_cases h1 : x = u1
+      · rw [ite_eq_left h1]; decide
+      · rw [ite_eq_right h1]
+        by_cases h2 : x = u2
+        · rw [ite_eq_left h2]; decide
+        · rw [ite_eq_right h2]
+          by_cases h3 : x = u3
+          · rw [ite_eq_left h3]; decide
+          · rw [ite_eq_right h3, ite_eq_left hx]; decide
+  have hC5_ge : ∀ x : Fin 17, 5 ≤ x.val → x.val < 10 → 5 ≤ (colC x).val := by
+    intro x hx1 hx2
+    have h0 : x ≠ u0 := fun h => by subst h; omega
+    have h1 : x ≠ u1 := fun h => by subst h; omega
+    have h2 : x ≠ u2 := fun h => by subst h; omega
+    have h3 : x ≠ u3 := fun h => by subst h; omega
+    have h5 : ¬ x.val < 5 := by omega
+    have hc : x.val = 5 ∨ x.val = 6 ∨ x.val = 7 ∨ x.val = 8 ∨ x.val = 9 := by omega
+    rcases hc with h | h | h | h | h
+    · dsimp only [colC]; rw [ite_eq_right h0, ite_eq_right h1, ite_eq_right h2, ite_eq_right h3, ite_eq_right h5]; simp [h]; decide
+    · dsimp only [colC]; rw [ite_eq_right h0, ite_eq_right h1, ite_eq_right h2, ite_eq_right h3, ite_eq_right h5]; simp [h]; decide
+    · dsimp only [colC]; rw [ite_eq_right h0, ite_eq_right h1, ite_eq_right h2, ite_eq_right h3, ite_eq_right h5]; simp [h]; decide
+    · dsimp only [colC]; rw [ite_eq_right h0, ite_eq_right h1, ite_eq_right h2, ite_eq_right h3, ite_eq_right h5]; simp [h]; decide
+    · dsimp only [colC]; rw [ite_eq_right h0, ite_eq_right h1, ite_eq_right h2, ite_eq_right h3, ite_eq_right h5]; simp [h]; decide
+  have hval_uniq : ∀ (v : Fin 17) (t : Fin 17) (c : Fin 8),
+      v.val < 10 → colC v = c → (t = u0 ∧ c.val = 0 ∨ t = u1 ∧ c.val = 1 ∨ t = u2 ∧ c.val = 2) → v = t := by
+    intro v t c hv hcv ht
+    have hlt5 : (colC v).val < 5 := by
+      rw [hcv]; rcases ht with ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ <;> omega
+    have hv5 : v.val < 5 := by
+      by_cases h : v.val < 5
+      · exact h
+      · have := hC5_ge v (by omega) hv; omega
+    by_cases h0 : v = u0
+    · rw [h0] at hcv
+      have : c.val = 0 := by rw [← hcv]; simp [colC]
+      rcases ht with ⟨rfl, _⟩ | ⟨_, hc⟩ | ⟨_, hc⟩
+      · exact h0
+      · omega
+      · omega
+    · by_cases h1 : v = u1
+      · rw [h1] at hcv
+        have : c.val = 1 := by rw [← hcv]; simp [colC, h01.symm]
+        rcases ht with ⟨_, hc⟩ | ⟨rfl, _⟩ | ⟨_, hc⟩
+        · omega
+        · exact h1
+        · omega
+      · by_cases h2 : v = u2
+        · rw [h2] at hcv
+          have : c.val = 2 := by rw [← hcv]; simp [colC, h02.symm, h12.symm]
+          rcases ht with ⟨_, hc⟩ | ⟨_, hc⟩ | ⟨rfl, _⟩
+          · omega
+          · omega
+          · exact h2
+        · exfalso
+          by_cases h3 : v = u3
+          · rw [h3] at hcv
+            have hc3 : c.val = 3 := by
+              rw [← hcv]; dsimp only [colC]
+              rw [ite_eq_right hu3.1.1.2, ite_eq_right hu3.1.2, ite_eq_right hu3.2, ite_eq_left rfl]
+            rcases ht with ⟨_, hc⟩ | ⟨_, hc⟩ | ⟨_, hc⟩ <;> omega
+          · have hc4 : c.val = 4 := by
+              rw [← hcv]; dsimp only [colC]
+              rw [ite_eq_right h0, ite_eq_right h1, ite_eq_right h2, ite_eq_right h3, ite_eq_left hv5]
+            rcases ht with ⟨_, hc⟩ | ⟨_, hc⟩ | ⟨_, hc⟩ <;> omega
+  refine ⟨colC, ?_,
+    fun v hv heq => hval_uniq v u0 ⟨0, lt8_0⟩ hv heq (Or.inl ⟨rfl, rfl⟩),
+    fun v hv heq => hval_uniq v u1 ⟨1, lt8_1⟩ hv heq (Or.inr (Or.inl ⟨rfl, rfl⟩)),
+    fun v hv heq => hval_uniq v u2 ⟨2, lt8_2⟩ hv heq (Or.inr (Or.inr ⟨rfl, rfl⟩)),
+    by simp [colC], by simp [colC, h01.symm], by simp [colC, h02.symm, h12.symm]⟩
+  intro a b ha hb hadj heq
+  have hne : a ≠ b := fun h => by subst h; rw [H.loopless] at hadj; exact Bool.false_ne_true hadj
+  by_cases ha5 : a.val < 5 <;> by_cases hb5 : b.val < 5
+  · exact hK5_inj a b ha5 hb5 hne heq
+  · have hlt := hK5_lt a ha5; have hge := hC5_ge b (by omega) hb; rw [heq] at hlt; omega
+  · have hlt := hK5_lt b hb5; have hge := hC5_ge a (by omega) ha; rw [heq] at hge; omega
+  · have hac : a.val = 5 ∨ a.val = 6 ∨ a.val = 7 ∨ a.val = 8 ∨ a.val = 9 := by omega
+    have hbc : b.val = 5 ∨ b.val = 6 ∨ b.val = 7 ∨ b.val = 8 ∨ b.val = 9 := by omega
+    have an0 : a ≠ u0 := fun h => by subst h; omega
+    have an1 : a ≠ u1 := fun h => by subst h; omega
+    have an2 : a ≠ u2 := fun h => by subst h; omega
+    have an3 : a ≠ u3 := fun h => by subst h; omega
+    have bn0 : b ≠ u0 := fun h => by subst h; omega
+    have bn1 : b ≠ u1 := fun h => by subst h; omega
+    have bn2 : b ≠ u2 := fun h => by subst h; omega
+    have bn3 : b ≠ u3 := fun h => by subst h; omega
+    have hc5 := hK5C5.2.1 a b (by omega) ha (by omega) hb
+    rw [hc5] at hadj
+    rcases hac with h1 | h1 | h1 | h1 | h1 <;> rcases hbc with h2 | h2 | h2 | h2 | h2 <;>
+      simp [colC, c5Adj, an0, an1, an2, an3, bn0, bn1, bn2, bn3, h1, h2] at hadj heq
+
+private theorem edgeCountBetween_I2_R_eq_12_full (H : FinGraph 17)
+    (heI2R : edgeCountBetween H setI2 setR = 12) :
+    ∀ w r : Fin 17, 14 ≤ w.val → 10 ≤ r.val → r.val < 14 → H.adj w r = true := by
+  have hall : ∀ w : Fin 17, setI2 w = true → degIn H setR w = 4 := by
+    intro w hw
+    have hle : ∀ u : Fin 17, (if setI2 u then degIn H setR u else 0) ≤ (if setI2 u then 4 else 0) := by
+      intro u; cases hu : setI2 u
+      · simp
+      · simp only [↓reduceIte]
+        have := countFin_le_of_imp (fun v => setR v && H.adj u v) setR
+          (fun v hv => (Bool.and_eq_true _ _).mp hv |>.1)
+        have h4 : countFin setR = 4 := by decide
+        unfold degIn; omega
+    by_cases hlt : degIn H setR w < 4
+    · exfalso
+      have er := sumFin_erase_masked setI2 (degIn H setR) w hw
+      have hrest := sumFin_le_of_le (f := fun u => if setI2 u && (u != w) then degIn H setR u else 0)
+        (g := fun u => if setI2 u && (u != w) then 4 else 0) (fun u => by
+          cases hu : (setI2 u && (u != w))
+          · simp
+          · simp only [↓reduceIte]
+            have := countFin_le_of_imp (fun v => setR v && H.adj u v) setR
+              (fun v hv => (Bool.and_eq_true _ _).mp hv |>.1)
+            have h4 : countFin setR = 4 := by decide
+            unfold degIn; omega)
+      have her4 := sumFin_erase_masked setI2 (fun _ => 4) w hw
+      have h12 : sumFin (fun u : Fin 17 => if setI2 u then 4 else 0) = 12 := by decide
+      unfold edgeCountBetween at heI2R
+      omega
+    · have h4 := hle w; simp only [hw, ↓reduceIte] at h4; omega
+  intro w r hw hr1 hr2
+  have hw4 := hall w (by simp [setI2, hw])
+  cases h : H.adj w r
+  · exfalso
+    have hle := countFin_le_of_imp (fun v => setR v && H.adj w v) (fun v => setR v && (v != r))
+      (fun v hv => by
+        have ⟨hvr, ha⟩ := (Bool.and_eq_true _ _).mp hv
+        have hne : v ≠ r := fun heq => by subst heq; rw [h] at ha; exact Bool.false_ne_true ha
+        simp [hvr, bne_iff_ne.mpr hne])
+    have her := countFin_erase setR r (by simp [setR, hr1, hr2])
+    have h4 : countFin setR = 4 := by decide
+    unfold degIn at hw4; omega
+  · rfl
+
+private theorem degC_I2_lt_5_of_colC (H : FinGraph 17) (colC : Fin 17 → Fin 8)
+    (w : Fin 17) (hdegC : degIn H setC w = 4) :
+    countFin (fun c5 : Fin 5 =>
+      (List.finRange 17).any (fun v => decide (v.val < 10) && H.adj w v &&
+        (colC v == ⟨c5.val + 3, lt8_add3 c5⟩))) < 5 := by
+  have aux : ∀ l : List (Fin 17),
+      countFin (fun c5 : Fin 5 => l.any (fun v => decide (v.val < 10) && H.adj w v &&
+        (colC v == ⟨c5.val + 3, lt8_add3 c5⟩))) ≤
+      (l.filter (fun v => setC v && H.adj w v)).length := by
+    intro l
+    induction l with
+    | nil =>
+      simp only [List.any_nil, List.filter_nil, List.length_nil]
+      have hz := countFin_eq_zero_iff.mpr (fun _ : Fin 5 => rfl); omega
+    | cons x xs ih =>
+      cases hx : (setC x && H.adj w x)
+      · have hx' : (decide (x.val < 10) && H.adj w x) = false := hx
+        simp only [List.any_cons, hx', Bool.false_and, Bool.false_or, List.filter_cons,
+          hx, Bool.false_eq_true, ↓reduceIte]
+        exact ih
+      · have hx' : (decide (x.val < 10) && H.adj w x) = true := hx
+        simp only [List.any_cons, hx', Bool.true_and, List.filter_cons, hx, ↓reduceIte,
+          List.length_cons]
+        have hstep : countFin (fun c5 : Fin 5 =>
+            (colC x == ⟨c5.val + 3, lt8_add3 c5⟩) ||
+            xs.any (fun v => decide (v.val < 10) && H.adj w v &&
+              (colC v == ⟨c5.val + 3, lt8_add3 c5⟩))) ≤
+            countFin (fun c5 : Fin 5 => xs.any (fun v => decide (v.val < 10) && H.adj w v &&
+              (colC v == ⟨c5.val + 3, lt8_add3 c5⟩))) + 1 := by
+          let p0 : Fin 5 → Bool := fun c5 => colC x == ⟨c5.val + 3, lt8_add3 c5⟩
+          have hsp := countFin_split p0 (fun c5 => p0 c5 ||
+            xs.any (fun v => decide (v.val < 10) && H.adj w v &&
+              (colC v == ⟨c5.val + 3, lt8_add3 c5⟩)))
+          have h1 : countFin (fun c5 : Fin 5 => p0 c5 && (p0 c5 ||
+              xs.any (fun v => decide (v.val < 10) && H.adj w v &&
+                (colC v == ⟨c5.val + 3, lt8_add3 c5⟩)))) ≤ 1 := by
+            by_cases hge3 : 3 ≤ (colC x).val
+            · let target : Fin 5 := ⟨(colC x).val - 3, by have := (colC x).isLt; omega⟩
+              have := countFin_le_of_imp (fun c5 : Fin 5 => p0 c5 && (p0 c5 ||
+                xs.any (fun v => decide (v.val < 10) && H.adj w v && (colC v == ⟨c5.val + 3, lt8_add3 c5⟩))))
+                (fun c5 => c5 == target) (fun c5 hc => by
+                  have hp := beq_iff_eq.mp ((Bool.and_eq_true _ _).mp hc |>.1)
+                  have hv : c5.val + 3 = (colC x).val := (congrArg Fin.val hp).symm
+                  exact beq_iff_eq.mpr (Fin.ext (by dsimp [target]; omega)))
+              rw [countFin_singleton] at this; exact this
+            · have hz : countFin (fun c5 : Fin 5 => p0 c5 && (p0 c5 ||
+                xs.any (fun v => decide (v.val < 10) && H.adj w v && (colC v == ⟨c5.val + 3, lt8_add3 c5⟩)))) = 0 := by
+                apply countFin_eq_zero_iff.mpr; intro c5
+                have : p0 c5 = false := by
+                  cases h : p0 c5
+                  · rfl
+                  · exfalso; have hv := congrArg Fin.val (beq_iff_eq.mp h); dsimp at hv; omega
+                simp [this]
+              omega
+          have h2 : countFin (fun c5 : Fin 5 => !(p0 c5) && (p0 c5 ||
+              xs.any (fun v => decide (v.val < 10) && H.adj w v &&
+                (colC v == ⟨c5.val + 3, lt8_add3 c5⟩)))) ≤
+              countFin (fun c5 : Fin 5 => xs.any (fun v => decide (v.val < 10) && H.adj w v &&
+                (colC v == ⟨c5.val + 3, lt8_add3 c5⟩))) :=
+            countFin_le_of_imp _ _ (fun c5 hc => by cases hp : p0 c5 <;> simp_all)
+          have hsp' : countFin (fun c5 : Fin 5 => p0 c5 && (p0 c5 ||
+              xs.any (fun v => decide (v.val < 10) && H.adj w v &&
+                (colC v == ⟨c5.val + 3, lt8_add3 c5⟩)))) +
+              countFin (fun c5 : Fin 5 => !(p0 c5) && (p0 c5 ||
+              xs.any (fun v => decide (v.val < 10) && H.adj w v &&
+                (colC v == ⟨c5.val + 3, lt8_add3 c5⟩)))) =
+              countFin (fun c5 : Fin 5 => p0 c5 ||
+              xs.any (fun v => decide (v.val < 10) && H.adj w v &&
+                (colC v == ⟨c5.val + 3, lt8_add3 c5⟩))) := hsp
+          change countFin (fun c5 : Fin 5 => p0 c5 ||
+              xs.any (fun v => decide (v.val < 10) && H.adj w v &&
+                (colC v == ⟨c5.val + 3, lt8_add3 c5⟩))) ≤ _
+          omega
+        omega
+  have hlen : ((List.finRange 17).filter (fun v => setC v && H.adj w v)).length = degIn H setC w :=
+    filter_finRange_len 17 _
+  have := aux (List.finRange 17)
+  omega
+
+private theorem colorable_of_permGraph {n k : Nat} {G : FinGraph n} (σ : Fin n → Fin n)
+    (hsurj : ∀ x : Fin n, ∃ i : Fin n, σ i = x) (hcol : Colorable (permGraph G σ) k) :
+    Colorable G k := by
+  obtain ⟨c, hc⟩ := hcol
+  let inv : Fin n → Fin n := fun x => Classical.choose (hsurj x)
+  have hinv : ∀ x : Fin n, σ (inv x) = x := fun x => Classical.choose_spec (hsurj x)
+  refine ⟨fun x => c (inv x), ?_⟩
+  intro u v huv
+  exact hc (inv u) (inv v) (by simp only [permGraph, induce, hinv u, hinv v]; exact huv)
+
+theorem bucket2_r10_e79_eR5_graph_eight_colorable
+    {G : FinGraph 20} {v0 v1 v2 : Fin 20} {emb : Fin 17 → Fin 20}
+    (hind : IndepAtMost3 G)
+    (hE1 : SatisfiesCorE1 G)
+    (heG : edgeCount G ≤ 108)
+    (htrip : IsIndepTriple G v0 v1 v2)
+    (hemb : IsTripleComplement v0 v1 v2 emb)
+    (he0 : ∀ a b c : Fin 20, IsIndepTriple G a b c →
+      ∀ emb' : Fin 17 → Fin 20, IsTripleComplement a b c emb' →
+        79 ≤ edgeCount (induce G emb'))
+    (heH : edgeCount (induce G emb) = 79)
+    (hK5C5 : IsK5JoinC5 (induce G emb))
+    (hi01 : (induce G emb).adj ⟨14, lt17_14⟩ ⟨15, lt17_15⟩ = false)
+    (hi02 : (induce G emb).adj ⟨14, lt17_14⟩ ⟨16, lt17_16⟩ = false)
+    (hi12 : (induce G emb).adj ⟨15, lt17_15⟩ ⟨16, lt17_16⟩ = false)
+    (heR : edgeCountOn (induce G emb) setR = 5) :
+    Colorable (induce G emb) 8 := by
+  let H := induce G emb
+  obtain ⟨hminH, hI2C5, hdegR, _, heI2R_le, hI2M⟩ :=
+    r10_common_facts hind hE1 htrip hemb hK5C5 hi01 hi02 hi12
+  have hpart := r10_edge_partition H hK5C5 hi01 hi02 hi12
+  have heH' : edgeCount H = 79 := heH
+  have heR' : edgeCountOn H setR = 5 := heR
+  have h14g : 8 ≤ deg H ⟨14, lt17_14⟩ := hminH ⟨14, lt17_14⟩
+  have h15g : 8 ≤ deg H ⟨15, lt17_15⟩ := hminH ⟨15, lt17_15⟩
+  have h16g : 8 ≤ deg H ⟨16, lt17_16⟩ := hminH ⟨16, lt17_16⟩
+  change edgeCount H = 40 + edgeCountBetween H setI2 setK5 + edgeCountBetween H setI2 setC5 + edgeCountBetween H setR setC + edgeCountBetween H setI2 setR + edgeCountOn H setR at hpart
+  change edgeCountBetween H setI2 setK5 + edgeCountBetween H setI2 setC5 + edgeCountBetween H setI2 setR = deg H ⟨14, lt17_14⟩ + deg H ⟨15, lt17_15⟩ + deg H ⟨16, lt17_16⟩ at hI2M
+  change 32 ≤ edgeCountBetween H setR setC + edgeCountBetween H setI2 setR + 2 * edgeCountOn H setR at hdegR
+  change edgeCountBetween H setI2 setR ≤ 12 at heI2R_le
+  change 5 ≤ edgeCountBetween H setI2 setC5 at hI2C5
+  have hI2R_eq : edgeCountBetween H setI2 setR = 12 := by omega
+  have hI2C_eq : edgeCountBetween H setI2 setK5 + edgeCountBetween H setI2 setC5 = 12 := by omega
+  have hd14 : deg H ⟨14, lt17_14⟩ = 8 := by omega
+  have hd15 : deg H ⟨15, lt17_15⟩ = 8 := by omega
+  have hd16 : deg H ⟨16, lt17_16⟩ = 8 := by omega
+  have hI2K5_le : edgeCountBetween H setI2 setK5 ≤ 7 := by omega
+  obtain ⟨u0, u1, u2, hu0, hu1, hu2, h01, h02, h12, _, _, _, hiso0, hiso1, hiso2⟩ :=
+    k5_k1_ge_and_isolated hind hE1 heG htrip hemb he0 hK5C5 hi01 hi02 hi12 hI2K5_le hd14 hd15 hd16
+  obtain ⟨colC, hcolC_prop, hc0, hc1, hc2, _, _, _⟩ := k5c5_canonical_colC H hK5C5 hu0 hu1 hu2 h01 h02 h12
+  have hfullIR := edgeCountBetween_I2_R_eq_12_full H hI2R_eq
+  -- Find a non-edge (r0, r1) inside R = {10..13} since edgeCountOn H setR = 5 < 6!
+  have hex_nonedge : ∃ r0 r1 : Fin 17, 10 ≤ r0.val ∧ r0.val < 14 ∧
+      10 ≤ r1.val ∧ r1.val < 14 ∧ r0 ≠ r1 ∧ H.adj r0 r1 = false := by
+    by_cases hno : ∃ r0 r1 : Fin 17, 10 ≤ r0.val ∧ r0.val < 14 ∧
+        10 ≤ r1.val ∧ r1.val < 14 ∧ r0 ≠ r1 ∧ H.adj r0 r1 = false
+    · exact hno
+    · exfalso
+      have hfull : ∀ r0 r1 : Fin 17, 10 ≤ r0.val → r0.val < 14 → 10 ≤ r1.val → r1.val < 14 →
+          r0 ≠ r1 → H.adj r0 r1 = true := by
+        intro r0 r1 h1 h2 h3 h4 hne
+        cases ha : H.adj r0 r1
+        · exact False.elim (hno ⟨r0, r1, h1, h2, h3, h4, hne, ha⟩)
+        · rfl
+      have hs : sumFin (fun u : Fin 17 => if setR u then degIn H setR u else 0) = 12 := by
+        have hc : sumFin (fun u : Fin 17 => if setR u then degIn H setR u else 0) =
+            sumFin (fun u : Fin 17 => if setR u then 3 else 0) := by
+          apply sumFin_congr; intro u
+          cases hu : setR u
+          · simp
+          · simp only [↓reduceIte]
+            simp only [setR, decide_eq_true_eq, Bool.and_eq_true] at hu
+            have hde : degIn H setR u = countFin (fun v : Fin 17 => setR v && (v != u)) := by
+              unfold degIn; apply countFin_congr; intro v
+              by_cases hv : v = u
+              · subst hv; simp [H.loopless]
+              · by_cases hvr : 10 ≤ v.val ∧ v.val < 14
+                · simp [setR, hvr.1, hvr.2, bne_iff_ne.mpr hv, hfull u v hu.1 hu.2 hvr.1 hvr.2 (Ne.symm hv)]
+                · simp [setR, hvr]
+            have her := countFin_erase setR u (by simp [setR, hu.1, hu.2])
+            have h4 : countFin setR = 4 := by decide
+            omega
+        rw [hc]; decide
+      unfold edgeCountOn at heR'; omega
+  obtain ⟨r0, r1, hr0a, hr0b, hr1a, hr1b, hr01_ne, hr01_no⟩ := hex_nonedge
+  -- Pick remaining 2 vertices r2, r3 in R \ {r0, r1}
+  let remR : Fin 17 → Bool := fun v => setR v && (v != r0) && (v != r1)
+  have hcntR : countFin remR = 2 := by
+    have h4 : countFin setR = 4 := by decide
+    have e0 := countFin_erase setR r0 (by simp [setR, hr0a, hr0b])
+    have e1 := countFin_erase (fun v => setR v && (v != r0)) r1 (by
+      simp [setR, hr1a, hr1b, bne_iff_ne.mpr hr01_ne.symm])
+    change countFin remR + 1 = _ at e1
+    omega
+  obtain ⟨r2, hr2, c2⟩ := pick_from_countFin_pos (p := remR) (by omega)
+  obtain ⟨r3, hr3, _⟩ := pick_from_countFin_pos (p := fun x => remR x && (x != r2)) (by omega)
+  simp only [remR, Bool.and_eq_true, bne_iff_ne, setR, decide_eq_true_eq] at hr2 hr3
+  -- Free colors in {3..7} for each w ∈ I2
+  have hfree : ∀ w : Fin 17, 14 ≤ w.val →
+      ∃ c5 : Fin 5, ∀ v : Fin 17, v.val < 10 → H.adj w v = true →
+        colC v ≠ ⟨c5.val + 3, by omega⟩ := by
+    intro w hw
+    have hd8 : deg H w = 8 := by
+      have hwc : w.val = 14 ∨ w.val = 15 ∨ w.val = 16 := by omega
+      rcases hwc with h | h | h
+      · rw [show w = ⟨14, lt17_14⟩ from Fin.ext h]; exact hd14
+      · rw [show w = ⟨15, lt17_15⟩ from Fin.ext h]; exact hd15
+      · rw [show w = ⟨16, lt17_16⟩ from Fin.ext h]; exact hd16
+    have hR4 : degIn H setR w = 4 := by
+      have hc : countFin (fun v => setR v && H.adj w v) = countFin setR :=
+        countFin_congr (fun v => by
+          cases hv : setR v
+          · simp
+          · simp only [setR, decide_eq_true_eq, Bool.and_eq_true] at hv
+            simp [hfullIR w v hw hv.1 hv.2])
+      rw [degIn, hc]; decide
+    have hI0 : degIn H setI2 w = 0 := by
+      apply countFin_eq_zero_iff.mpr; intro v
+      by_cases hv : 14 ≤ v.val
+      · simp only [setI2, hv, decide_true, Bool.true_and]
+        have hwc : w.val = 14 ∨ w.val = 15 ∨ w.val = 16 := by omega
+        have hvc : v.val = 14 ∨ v.val = 15 ∨ v.val = 16 := by omega
+        have hw_eq : w = ⟨14, lt17_14⟩ ∨ w = ⟨15, lt17_15⟩ ∨ w = ⟨16, lt17_16⟩ := by
+          rcases hwc with h1 | h1 | h1
+          · exact Or.inl (Fin.ext h1)
+          · exact Or.inr (Or.inl (Fin.ext h1))
+          · exact Or.inr (Or.inr (Fin.ext h1))
+        have hv_eq : v = ⟨14, lt17_14⟩ ∨ v = ⟨15, lt17_15⟩ ∨ v = ⟨16, lt17_16⟩ := by
+          rcases hvc with h2 | h2 | h2
+          · exact Or.inl (Fin.ext h2)
+          · exact Or.inr (Or.inl (Fin.ext h2))
+          · exact Or.inr (Or.inr (Fin.ext h2))
+        rcases hw_eq with rfl | rfl | rfl <;> rcases hv_eq with rfl | rfl | rfl
+        · exact H.loopless _
+        · exact hi01
+        · exact hi02
+        · rw [H.symm]; exact hi01
+        · exact H.loopless _
+        · exact hi12
+        · rw [H.symm]; exact hi02
+        · rw [H.symm]; exact hi12
+        · exact H.loopless _
+      · simp [setI2, hv]
+    have hC4 : degIn H setC w = 4 := by have := deg_split_CRI H w; omega
+    obtain ⟨c5, hc5⟩ := exists_false_of_countFin_lt _ (degC_I2_lt_5_of_colC H colC w hC4)
+    refine ⟨c5, ?_⟩
+    intro v hv hadj heq
+    have htrue : (decide (v.val < 10) && H.adj w v && (colC v == ⟨c5.val + 3, by omega⟩)) = true := by
+      simp [hv, hadj, heq]
+    have hany : (List.finRange 17).any (fun y => decide (y.val < 10) && H.adj w y && (colC y == ⟨c5.val + 3, lt8_add3 c5⟩)) = true := List.any_eq_true.mpr ⟨v, List.mem_finRange v, htrue⟩
+    rw [hany] at hc5; exact Bool.false_ne_true hc5.symm
+  obtain ⟨c14, hc14⟩ := hfree ⟨14, lt17_14⟩ (by decide)
+  obtain ⟨c15, hc15⟩ := hfree ⟨15, lt17_15⟩ (by decide)
+  obtain ⟨c16, hc16⟩ := hfree ⟨16, lt17_16⟩ (by decide)
+  -- Explicit proper 8-coloring of H directly (reuses canonical colC + isolated u0,u1,u2 + non-edge r0,r1!)
+  let col : Fin 17 → Fin 8 := fun v =>
+    if v.val < 10 then colC v
+    else if v = r0 || v = r1 then ⟨0, by decide⟩
+    else if v = r2 then ⟨1, by decide⟩
+    else if v = r3 then ⟨2, by decide⟩
+    else if v.val = 14 then ⟨c14.val + 3, by omega⟩
+    else if v.val = 15 then ⟨c15.val + 3, by omega⟩
+    else ⟨c16.val + 3, by omega⟩
+  have hR_mem : ∀ v : Fin 17, 10 ≤ v.val → v.val < 14 → v = r0 ∨ v = r1 ∨ v = r2 ∨ v = r3 := by
+    intro v hv1 hv2
+    by_cases h0 : v = r0
+    · exact Or.inl h0
+    · by_cases h1 : v = r1
+      · exact Or.inr (Or.inl h1)
+      · by_cases h2 : v = r2
+        · exact Or.inr (Or.inr (Or.inl h2))
+        · by_cases h3 : v = r3
+          · exact Or.inr (Or.inr (Or.inr h3))
+          · exfalso
+            have hv' : (setR v && (v != r0) && (v != r1) && (v != r2)) = true := by
+              simp [setR, hv1, hv2, bne_iff_ne.mpr h0, bne_iff_ne.mpr h1, bne_iff_ne.mpr h2]
+            have hr3' : (setR r3 && (r3 != r0) && (r3 != r1) && (r3 != r2)) = true := by
+              simp [setR, hr3.1.1.1.1, hr3.1.1.1.2, bne_iff_ne.mpr hr3.1.1.2, bne_iff_ne.mpr hr3.1.2, bne_iff_ne.mpr hr3.2]
+            have := countFin_ge_2 (p := fun x => setR x && (x != r0) && (x != r1) && (x != r2)) h3 hv' hr3'
+            omega
+  have hCR : ∀ a b : Fin 17, a.val < 10 → 10 ≤ b.val → b.val < 14 →
+      H.adj a b = true → col a ≠ col b := by
+    intro a b ha hb1 hb2 hab heq
+    have hca : col a = colC a := by simp [col, ha]
+    rw [hca] at heq
+    rcases hR_mem b hb1 hb2 with hb' | hb' | hb' | hb'
+    · subst hb'
+      have hcb : col b = ⟨0, by decide⟩ := by simp [col, show ¬ b.val < 10 by omega]
+      rw [hcb] at heq
+      rw [hc0 a ha heq, hiso0 b hb1 hb2] at hab; exact Bool.false_ne_true hab
+    · subst hb'
+      have hcb : col b = ⟨0, by decide⟩ := by simp [col, show ¬ b.val < 10 by omega]
+      rw [hcb] at heq
+      rw [hc0 a ha heq, hiso0 b hb1 hb2] at hab; exact Bool.false_ne_true hab
+    · subst hb'
+      have hcb : col b = ⟨1, by decide⟩ := by
+        simp [col, show ¬ b.val < 10 by omega, hr2.1.2, hr2.2]
+      rw [hcb] at heq
+      rw [hc1 a ha heq, hiso1 b hb1 hb2] at hab; exact Bool.false_ne_true hab
+    · subst hb'
+      have hcb : col b = ⟨2, by decide⟩ := by
+        simp [col, show ¬ b.val < 10 by omega, hr3.1.1.2, hr3.1.2, hr3.2]
+      rw [hcb] at heq
+      rw [hc2 a ha heq, hiso2 b hb1 hb2] at hab; exact Bool.false_ne_true hab
+  have hCI : ∀ a b : Fin 17, a.val < 10 → 14 ≤ b.val → H.adj a b = true → col a ≠ col b := by
+    intro a b ha hb hab heq
+    have hca : col a = colC a := by simp [col, ha]
+    rw [hca] at heq
+    have bn0 : b ≠ r0 := fun h => by subst h; omega
+    have bn1 : b ≠ r1 := fun h => by subst h; omega
+    have bn2 : b ≠ r2 := fun h => by subst h; omega
+    have bn3 : b ≠ r3 := fun h => by rw [h] at hb; omega
+    have hba : H.adj b a = true := by rw [H.symm]; exact hab
+    have hbc : b.val = 14 ∨ b.val = 15 ∨ b.val = 16 := by omega
+    rcases hbc with h | h | h
+    · have hcb : col b = ⟨c14.val + 3, by omega⟩ := by simp [col, bn0, bn1, bn2, bn3, h]
+      rw [hcb] at heq; rw [show b = ⟨14, lt17_14⟩ from Fin.ext h] at hba
+      exact hc14 a ha hba heq
+    · have hcb : col b = ⟨c15.val + 3, by omega⟩ := by simp [col, bn0, bn1, bn2, bn3, h]
+      rw [hcb] at heq; rw [show b = ⟨15, lt17_15⟩ from Fin.ext h] at hba
+      exact hc15 a ha hba heq
+    · have hcb : col b = ⟨c16.val + 3, by omega⟩ := by simp [col, bn0, bn1, bn2, bn3, h]
+      rw [hcb] at heq; rw [show b = ⟨16, lt17_16⟩ from Fin.ext h] at hba
+      exact hc16 a ha hba heq
+  have hRI : ∀ a b : Fin 17, 10 ≤ a.val → a.val < 14 → 14 ≤ b.val → col a ≠ col b := by
+    intro a b ha1 ha2 hb heq
+    have hva : (col a).val < 3 := by
+      rcases hR_mem a ha1 ha2 with ha' | ha' | ha' | ha'
+      · subst ha'; simp [col, show ¬ a.val < 10 by omega]
+      · subst ha'; simp [col, show ¬ a.val < 10 by omega]
+      · subst ha'; simp [col, show ¬ a.val < 10 by omega, hr2.1.2, hr2.2]
+      · subst ha'; simp [col, show ¬ a.val < 10 by omega, hr3.1.1.2, hr3.1.2, hr3.2]
+    have hvb : 3 ≤ (col b).val := by
+      have bn0 : b ≠ r0 := fun h => by subst h; omega
+      have bn1 : b ≠ r1 := fun h => by subst h; omega
+      have bn2 : b ≠ r2 := fun h => by subst h; omega
+      have bn3 : b ≠ r3 := fun h => by rw [h] at hb; omega
+      have hbc : b.val = 14 ∨ b.val = 15 ∨ b.val = 16 := by omega
+      rcases hbc with h | h | h <;> simp [col, bn0, bn1, bn2, bn3, h]
+    rw [heq] at hva; omega
+  refine ⟨col, ?_⟩
+  intro u v hadj heq
+  have hne : u ≠ v := fun h => by subst h; rw [H.loopless] at hadj; exact Bool.false_ne_true hadj
+  by_cases huC : u.val < 10
+  · by_cases hvC : v.val < 10
+    · simp only [col, huC, hvC, ↓reduceIte] at heq
+      exact hcolC_prop u v huC hvC hadj heq
+    · by_cases hvR : v.val < 14
+      · exact hCR u v huC (by omega) hvR hadj heq
+      · exact hCI u v huC (by omega) hadj heq
+  · by_cases huR : u.val < 14
+    · by_cases hvC : v.val < 10
+      · exact hCR v u hvC (by omega) huR (by rw [H.symm]; exact hadj) heq.symm
+      · by_cases hvR : v.val < 14
+        · have hc00 : col r0 = ⟨0, by decide⟩ := by simp [col, show ¬ r0.val < 10 by omega]
+          have hc01 : col r1 = ⟨0, by decide⟩ := by simp [col, show ¬ r1.val < 10 by omega]
+          have hc02 : col r2 = ⟨1, by decide⟩ := by simp [col, show ¬ r2.val < 10 by omega, hr2.1.2, hr2.2]
+          have hc03 : col r3 = ⟨2, by decide⟩ := by simp [col, show ¬ r3.val < 10 by omega, hr3.1.1.2, hr3.1.2, hr3.2]
+          rcases hR_mem u (by omega) huR with hu' | hu' | hu' | hu' <;>
+          rcases hR_mem v (by omega) hvR with hv' | hv' | hv' | hv' <;>
+          rw [hu', hv'] at hadj heq hne
+          · exact hne rfl
+          · rw [hr01_no] at hadj; exact Bool.false_ne_true hadj
+          · rw [hc00, hc02] at heq; exact absurd heq (by decide)
+          · rw [hc00, hc03] at heq; exact absurd heq (by decide)
+          · rw [H.symm, hr01_no] at hadj; exact Bool.false_ne_true hadj
+          · exact hne rfl
+          · rw [hc01, hc02] at heq; exact absurd heq (by decide)
+          · rw [hc01, hc03] at heq; exact absurd heq (by decide)
+          · rw [hc02, hc00] at heq; exact absurd heq (by decide)
+          · rw [hc02, hc01] at heq; exact absurd heq (by decide)
+          · exact hne rfl
+          · rw [hc02, hc03] at heq; exact absurd heq (by decide)
+          · rw [hc03, hc00] at heq; exact absurd heq (by decide)
+          · rw [hc03, hc01] at heq; exact absurd heq (by decide)
+          · rw [hc03, hc02] at heq; exact absurd heq (by decide)
+          · exact hne rfl
+        · exact hRI u v (by omega) huR (by omega) heq
+    · by_cases hvC : v.val < 10
+      · exact hCI v u hvC (by omega) (by rw [H.symm]; exact hadj) heq.symm
+      · by_cases hvR : v.val < 14
+        · exact hRI v u (by omega) hvR (by omega) heq.symm
+        · have huc : u.val = 14 ∨ u.val = 15 ∨ u.val = 16 := by omega
+          have hvc : v.val = 14 ∨ v.val = 15 ∨ v.val = 16 := by omega
+          have hu_eq : u = ⟨14, lt17_14⟩ ∨ u = ⟨15, lt17_15⟩ ∨ u = ⟨16, lt17_16⟩ := by
+            rcases huc with h1 | h1 | h1
+            · exact Or.inl (Fin.ext h1)
+            · exact Or.inr (Or.inl (Fin.ext h1))
+            · exact Or.inr (Or.inr (Fin.ext h1))
+          have hv_eq : v = ⟨14, lt17_14⟩ ∨ v = ⟨15, lt17_15⟩ ∨ v = ⟨16, lt17_16⟩ := by
+            rcases hvc with h2 | h2 | h2
+            · exact Or.inl (Fin.ext h2)
+            · exact Or.inr (Or.inl (Fin.ext h2))
+            · exact Or.inr (Or.inr (Fin.ext h2))
+          rcases hu_eq with rfl | rfl | rfl <;> rcases hv_eq with rfl | rfl | rfl
+          · exact hne rfl
+          · rw [hi01] at hadj; exact Bool.false_ne_true hadj
+          · rw [hi02] at hadj; exact Bool.false_ne_true hadj
+          · rw [H.symm, hi01] at hadj; exact Bool.false_ne_true hadj
+          · exact hne rfl
+          · rw [hi12] at hadj; exact Bool.false_ne_true hadj
+          · rw [H.symm, hi02] at hadj; exact Bool.false_ne_true hadj
+          · rw [H.symm, hi12] at hadj; exact Bool.false_ne_true hadj
+          · exact hne rfl
+
+theorem bucket2_r10_e79_eR6_eI2C12_graph_eight_colorable
+    {G : FinGraph 20} {v0 v1 v2 : Fin 20} {emb : Fin 17 → Fin 20}
+    (hind : IndepAtMost3 G)
+    (hE1 : SatisfiesCorE1 G)
+    (heG : edgeCount G ≤ 108)
+    (htrip : IsIndepTriple G v0 v1 v2)
+    (hemb : IsTripleComplement v0 v1 v2 emb)
+    (he0 : ∀ a b c : Fin 20, IsIndepTriple G a b c →
+      ∀ emb' : Fin 17 → Fin 20, IsTripleComplement a b c emb' →
+        79 ≤ edgeCount (induce G emb'))
+    (heH : edgeCount (induce G emb) = 79)
+    (hK5C5 : IsK5JoinC5 (induce G emb))
+    (hi01 : (induce G emb).adj ⟨14, lt17_14⟩ ⟨15, lt17_15⟩ = false)
+    (hi02 : (induce G emb).adj ⟨14, lt17_14⟩ ⟨16, lt17_16⟩ = false)
+    (hi12 : (induce G emb).adj ⟨15, lt17_15⟩ ⟨16, lt17_16⟩ = false)
+    (heR : edgeCountOn (induce G emb) setR = 6)
+    (heI2C : edgeCountBetween (induce G emb) setI2 setC = 12) :
+    Colorable (induce G emb) 8 := by
+  let H := induce G emb
+  obtain ⟨hminH, hI2C5, hdegR, _, heI2R_le, hI2M⟩ :=
+    r10_common_facts hind hE1 htrip hemb hK5C5 hi01 hi02 hi12
+  have hpart := r10_edge_partition H hK5C5 hi01 hi02 hi12
+  have hI2C_split : edgeCountBetween H setI2 setC =
+      edgeCountBetween H setI2 setK5 + edgeCountBetween H setI2 setC5 := by
+    unfold edgeCountBetween; rw [← sumFin_add]; apply sumFin_congr; intro u
+    cases hi : setI2 u
+    · simp
+    · simp only [↓reduceIte]; unfold degIn
+      have sp := countFin_split setK5 (fun v => setC v && H.adj u v)
+      have h1 : countFin (fun v => setK5 v && (setC v && H.adj u v)) = countFin (fun v => setK5 v && H.adj u v) :=
+        countFin_congr (fun v => by
+          cases hk : setK5 v <;> cases hc : setC v <;> simp
+          simp only [setK5, setC, decide_eq_true_eq, decide_eq_false_iff_not] at hk hc; omega)
+      have h2 : countFin (fun v => !(setK5 v) && (setC v && H.adj u v)) = countFin (fun v => setC5 v && H.adj u v) :=
+        countFin_congr (fun v => by
+          cases hk : setK5 v <;> cases hc : setC v <;> cases hc5 : setC5 v <;> simp <;>
+            (simp only [setK5, setC, setC5, decide_eq_true_eq, decide_eq_false_iff_not, Bool.and_eq_true] at hk hc hc5; omega))
+      omega
+  have heH' : edgeCount H = 79 := heH
+  have heR' : edgeCountOn H setR = 6 := heR
+  have heI2C' : edgeCountBetween H setI2 setC = 12 := heI2C
+  have h14g : 8 ≤ deg H ⟨14, lt17_14⟩ := hminH ⟨14, lt17_14⟩
+  have h15g : 8 ≤ deg H ⟨15, lt17_15⟩ := hminH ⟨15, lt17_15⟩
+  have h16g : 8 ≤ deg H ⟨16, lt17_16⟩ := hminH ⟨16, lt17_16⟩
+  change edgeCount H = 40 + edgeCountBetween H setI2 setK5 + edgeCountBetween H setI2 setC5 + edgeCountBetween H setR setC + edgeCountBetween H setI2 setR + edgeCountOn H setR at hpart
+  change edgeCountBetween H setI2 setK5 + edgeCountBetween H setI2 setC5 + edgeCountBetween H setI2 setR = deg H ⟨14, lt17_14⟩ + deg H ⟨15, lt17_15⟩ + deg H ⟨16, lt17_16⟩ at hI2M
+  change 32 ≤ edgeCountBetween H setR setC + edgeCountBetween H setI2 setR + 2 * edgeCountOn H setR at hdegR
+  change edgeCountBetween H setI2 setR ≤ 12 at heI2R_le
+  change 5 ≤ edgeCountBetween H setI2 setC5 at hI2C5
+  have hI2R_eq : edgeCountBetween H setI2 setR = 12 := by omega
+  have heRC_eq : edgeCountBetween H setR setC = 9 := by omega
+  have hd14 : deg H ⟨14, lt17_14⟩ = 8 := by omega
+  have hd15 : deg H ⟨15, lt17_15⟩ = 8 := by omega
+  have hd16 : deg H ⟨16, lt17_16⟩ = 8 := by omega
+  have hI2K5_le : edgeCountBetween H setI2 setK5 ≤ 7 := by omega
+  obtain ⟨u0, u1, u2, hu0, hu1, hu2, h01, h02, h12, hdu0, hdu1, hdu2, hiso0, hiso1, hiso2⟩ :=
+    k5_k1_ge_and_isolated hind hE1 heG htrip hemb he0 hK5C5 hi01 hi02 hi12 hI2K5_le hd14 hd15 hd16
+  obtain ⟨colC, hcolC_prop, hc0, hc1, hc2, hcu0, hcu1, hcu2⟩ := k5c5_canonical_colC H hK5C5 hu0 hu1 hu2 h01 h02 h12
+  have hfullIR := edgeCountBetween_I2_R_eq_12_full H hI2R_eq
+  -- Pick r* ∈ R with degIn H setC r* ≤ 2 (since ∑_{r∈R} deg_C(r) = 9 < 4 * 3 = 12!)
+  have hex_rstar : ∃ rs : Fin 17, 10 ≤ rs.val ∧ rs.val < 14 ∧ degIn H setC rs ≤ 2 := by
+    by_cases h : ∃ rs : Fin 17, 10 ≤ rs.val ∧ rs.val < 14 ∧ degIn H setC rs ≤ 2
+    · exact h
+    · exfalso
+      have hall : ∀ u : Fin 17, (if setR u then 3 else 0) ≤ (if setR u then degIn H setC u else 0) := by
+        intro u; cases hu : setR u
+        · simp
+        · simp only [↓reduceIte]
+          simp only [setR, decide_eq_true_eq, Bool.and_eq_true] at hu
+          by_cases hle : degIn H setC u ≤ 2
+          · exact False.elim (h ⟨u, hu.1, hu.2, hle⟩)
+          · omega
+      have hs := sumFin_le_of_le hall
+      have h12 : sumFin (fun u : Fin 17 => if setR u then 3 else 0) = 12 := by decide
+      unfold edgeCountBetween at heRC_eq; omega
+  obtain ⟨rs, hrs1, hrs2, hrs_le⟩ := hex_rstar
+  -- Free sets F_w ⊆ Fin 5 (representing colors {3, 4, 5, 6, 7}) for rs and w ∈ {14, 15, 16}
+  let free5 : Fin 17 → Fin 5 → Bool := fun x c5 =>
+    !((List.finRange 17).any (fun v => decide (v.val < 10) && H.adj x v &&
+      (colC v == ⟨c5.val + 3, lt8_add3 c5⟩)))
+  have hfree_sound : ∀ x : Fin 17, ∀ c5 : Fin 5, free5 x c5 = true →
+      ∀ v : Fin 17, v.val < 10 → H.adj x v = true → colC v ≠ ⟨c5.val + 3, by omega⟩ := by
+    intro x c5 hf v hv hadj heq
+    have htrue : (decide (v.val < 10) && H.adj x v && (colC v == ⟨c5.val + 3, by omega⟩)) = true := by
+      simp [hv, hadj, heq]
+    have hany : (List.finRange 17).any (fun y => decide (y.val < 10) && H.adj x y && (colC y == ⟨c5.val + 3, lt8_add3 c5⟩)) = true := List.any_eq_true.mpr ⟨v, List.mem_finRange v, htrue⟩
+    simp [free5, hany] at hf
+  have hfree_ge_of_degC : ∀ x : Fin 17, ∀ d : Nat, degIn H setC x ≤ d →
+      5 - d ≤ countFin (free5 x) := by
+    intro x d hd
+    have hcomp := countFin_complement (fun c5 : Fin 5 =>
+      (List.finRange 17).any (fun v => decide (v.val < 10) && H.adj x v &&
+        (colC v == ⟨c5.val + 3, lt8_add3 c5⟩)))
+    have hused : countFin (fun c5 : Fin 5 =>
+        (List.finRange 17).any (fun v => decide (v.val < 10) && H.adj x v &&
+          (colC v == ⟨c5.val + 3, lt8_add3 c5⟩))) ≤ degIn H setC x := by
+      have aux : ∀ l : List (Fin 17),
+          countFin (fun c5 : Fin 5 => l.any (fun v => decide (v.val < 10) && H.adj x v &&
+            (colC v == ⟨c5.val + 3, lt8_add3 c5⟩))) ≤
+          (l.filter (fun v => setC v && H.adj x v)).length := by
+        intro l; induction l with
+        | nil =>
+          simp only [List.any_nil, List.filter_nil, List.length_nil]
+          have hz := countFin_eq_zero_iff.mpr (fun _ : Fin 5 => rfl); omega
+        | cons y ys ih =>
+          cases hy : (setC y && H.adj x y)
+          · have hy' : (decide (y.val < 10) && H.adj x y) = false := hy
+            simp only [List.any_cons, hy', Bool.false_and, Bool.false_or, List.filter_cons,
+              hy, Bool.false_eq_true, ↓reduceIte]; exact ih
+          · have hy' : (decide (y.val < 10) && H.adj x y) = true := hy
+            simp only [List.any_cons, hy', Bool.true_and, List.filter_cons, hy, ↓reduceIte,
+              List.length_cons]
+            let p0 : Fin 5 → Bool := fun c5 => colC y == ⟨c5.val + 3, lt8_add3 c5⟩
+            have hsp := countFin_split p0 (fun c5 => p0 c5 ||
+              ys.any (fun v => decide (v.val < 10) && H.adj x v &&
+                (colC v == ⟨c5.val + 3, lt8_add3 c5⟩)))
+            have h1 : countFin (fun c5 : Fin 5 => p0 c5 && (p0 c5 ||
+                ys.any (fun v => decide (v.val < 10) && H.adj x v &&
+                  (colC v == ⟨c5.val + 3, lt8_add3 c5⟩)))) ≤ 1 := by
+              by_cases hge3 : 3 ≤ (colC y).val
+              · let t : Fin 5 := ⟨(colC y).val - 3, by have := (colC y).isLt; omega⟩
+                have := countFin_le_of_imp (fun c5 : Fin 5 => p0 c5 && (p0 c5 ||
+                  ys.any (fun v => decide (v.val < 10) && H.adj x v && (colC v == ⟨c5.val + 3, lt8_add3 c5⟩))))
+                  (fun c5 => c5 == t) (fun c5 hc => by
+                    have hp := beq_iff_eq.mp ((Bool.and_eq_true _ _).mp hc |>.1)
+                    have hv : c5.val + 3 = (colC y).val := (congrArg Fin.val hp).symm
+                    exact beq_iff_eq.mpr (Fin.ext (by dsimp [t]; omega)))
+                rw [countFin_singleton] at this; exact this
+              · have hz : countFin (fun c5 : Fin 5 => p0 c5 && (p0 c5 ||
+                  ys.any (fun v => decide (v.val < 10) && H.adj x v && (colC v == ⟨c5.val + 3, lt8_add3 c5⟩)))) = 0 := by
+                  apply countFin_eq_zero_iff.mpr; intro c5
+                  have : p0 c5 = false := by
+                    cases h : p0 c5
+                    · rfl
+                    · exfalso; have hv := congrArg Fin.val (beq_iff_eq.mp h); dsimp at hv; omega
+                  simp [this]
+                omega
+            have h2 := countFin_le_of_imp (fun c5 : Fin 5 => !(p0 c5) && (p0 c5 ||
+              ys.any (fun v => decide (v.val < 10) && H.adj x v &&
+                (colC v == ⟨c5.val + 3, lt8_add3 c5⟩))))
+              (fun c5 => ys.any (fun v => decide (v.val < 10) && H.adj x v &&
+                (colC v == ⟨c5.val + 3, lt8_add3 c5⟩)))
+              (fun c5 hc => by
+                cases hp : p0 c5
+                · simpa [hp] using hc
+                · simp [hp] at hc)
+            have hsp' : countFin (fun c5 : Fin 5 => p0 c5 && (p0 c5 ||
+                ys.any (fun v => decide (v.val < 10) && H.adj x v &&
+                  (colC v == ⟨c5.val + 3, lt8_add3 c5⟩)))) +
+                countFin (fun c5 : Fin 5 => !(p0 c5) && (p0 c5 ||
+                ys.any (fun v => decide (v.val < 10) && H.adj x v &&
+                  (colC v == ⟨c5.val + 3, lt8_add3 c5⟩)))) =
+                countFin (fun c5 : Fin 5 => p0 c5 ||
+                ys.any (fun v => decide (v.val < 10) && H.adj x v &&
+                  (colC v == ⟨c5.val + 3, lt8_add3 c5⟩))) := hsp
+            change countFin (fun c5 : Fin 5 => p0 c5 ||
+                ys.any (fun v => decide (v.val < 10) && H.adj x v &&
+                  (colC v == ⟨c5.val + 3, lt8_add3 c5⟩))) ≤ _
+            omega
+      have hlen : ((List.finRange 17).filter (fun v => setC v && H.adj x v)).length = degIn H setC x :=
+        filter_finRange_len 17 _
+      have := aux (List.finRange 17); omega
+    dsimp [free5]; omega
+  -- Key pigeonhole: |F_14| + |F_15| + |F_16| ≥ 6 (since I2 sends 3 edges to {u0,u1,u2}, ≤ 9 to {3..7}!)
+  have hFsum : 6 ≤ countFin (free5 ⟨14, lt17_14⟩) + countFin (free5 ⟨15, lt17_15⟩) +
+      countFin (free5 ⟨16, lt17_16⟩) := by
+    let restC : Fin 17 → Bool := fun v => setC v && (v != u0) && (v != u1) && (v != u2)
+    have hdeg_drop : ∀ w : Fin 17, 5 ≤ countFin (free5 w) + degIn H restC w := by
+      intro w
+      have hcomp := countFin_complement (fun c5 : Fin 5 =>
+        (List.finRange 17).any (fun v => decide (v.val < 10) && H.adj w v &&
+          (colC v == ⟨c5.val + 3, lt8_add3 c5⟩)))
+      have hused : countFin (fun c5 : Fin 5 =>
+          (List.finRange 17).any (fun v => decide (v.val < 10) && H.adj w v &&
+            (colC v == ⟨c5.val + 3, lt8_add3 c5⟩))) ≤ degIn H restC w := by
+        have aux : ∀ l : List (Fin 17),
+            countFin (fun c5 : Fin 5 => l.any (fun v => decide (v.val < 10) && H.adj w v &&
+              (colC v == ⟨c5.val + 3, lt8_add3 c5⟩))) ≤
+            (l.filter (fun v => restC v && H.adj w v)).length := by
+          intro l; induction l with
+          | nil =>
+            simp only [List.any_nil, List.filter_nil, List.length_nil]
+            have hz := countFin_eq_zero_iff.mpr (fun _ : Fin 5 => rfl); omega
+          | cons y ys ih =>
+            by_cases hy012 : y = u0 ∨ y = u1 ∨ y = u2
+            · have hnone : ∀ c5 : Fin 5, (colC y == ⟨c5.val + 3, lt8_add3 c5⟩) = false := by
+                intro c5; cases h : (colC y == ⟨c5.val + 3, lt8_add3 c5⟩)
+                · rfl
+                · exfalso; have hv := congrArg Fin.val (beq_iff_eq.mp h)
+                  rcases hy012 with rfl | rfl | rfl
+                  · rw [hcu0] at hv; dsimp at hv; omega
+                  · rw [hcu1] at hv; dsimp at hv; omega
+                  · rw [hcu2] at hv; dsimp at hv; omega
+              have hcon : countFin (fun c5 : Fin 5 => (y :: ys).any (fun v => decide (v.val < 10) && H.adj w v &&
+                    (colC v == ⟨c5.val + 3, lt8_add3 c5⟩))) =
+                  countFin (fun c5 : Fin 5 => ys.any (fun v => decide (v.val < 10) && H.adj w v &&
+                    (colC v == ⟨c5.val + 3, lt8_add3 c5⟩))) :=
+                countFin_congr (fun c5 => by simp [List.any_cons, hnone c5])
+              rw [hcon]
+              have hr_f : restC y = false := by
+                rcases hy012 with rfl | rfl | rfl <;> simp [restC]
+              simp only [List.filter_cons, hr_f, Bool.false_and, Bool.false_eq_true, ↓reduceIte]
+              exact ih
+            · have hrest_eq : restC y = setC y := by
+                have n0 : y ≠ u0 := fun h => hy012 (Or.inl h)
+                have n1 : y ≠ u1 := fun h => hy012 (Or.inr (Or.inl h))
+                have n2 : y ≠ u2 := fun h => hy012 (Or.inr (Or.inr h))
+                simp [restC, bne_iff_ne.mpr n0, bne_iff_ne.mpr n1, bne_iff_ne.mpr n2]
+              cases hy : (restC y && H.adj w y)
+              · have hy' : (decide (y.val < 10) && H.adj w y) = false := by
+                  change (setC y && H.adj w y) = false; rw [← hrest_eq]; exact hy
+                simp only [List.any_cons, hy', Bool.false_and, Bool.false_or, List.filter_cons,
+                  hy, Bool.false_eq_true, ↓reduceIte]; exact ih
+              · have hy' : (decide (y.val < 10) && H.adj w y) = true := by
+                  change (setC y && H.adj w y) = true; rw [← hrest_eq]; exact hy
+                simp only [List.any_cons, hy', Bool.true_and, List.filter_cons, hy, ↓reduceIte,
+                  List.length_cons]
+                let p0 : Fin 5 → Bool := fun c5 => colC y == ⟨c5.val + 3, lt8_add3 c5⟩
+                have hsp := countFin_split p0 (fun c5 => p0 c5 ||
+                  ys.any (fun v => decide (v.val < 10) && H.adj w v &&
+                    (colC v == ⟨c5.val + 3, lt8_add3 c5⟩)))
+                have h1 : countFin (fun c5 : Fin 5 => p0 c5 && (p0 c5 ||
+                    ys.any (fun v => decide (v.val < 10) && H.adj w v &&
+                      (colC v == ⟨c5.val + 3, lt8_add3 c5⟩)))) ≤ 1 := by
+                  by_cases hge3 : 3 ≤ (colC y).val
+                  · let t : Fin 5 := ⟨(colC y).val - 3, by have := (colC y).isLt; omega⟩
+                    have := countFin_le_of_imp (fun c5 : Fin 5 => p0 c5 && (p0 c5 ||
+                      ys.any (fun v => decide (v.val < 10) && H.adj w v &&
+                        (colC v == ⟨c5.val + 3, lt8_add3 c5⟩)))) (fun c5 => c5 == t) (fun c5 hc => by
+                      have hp := beq_iff_eq.mp ((Bool.and_eq_true _ _).mp hc |>.1)
+                      have hv : c5.val + 3 = (colC y).val := (congrArg Fin.val hp).symm
+                      exact beq_iff_eq.mpr (Fin.ext (by dsimp [t]; omega)))
+                    rw [countFin_singleton] at this; exact this
+                  · have hz : countFin (fun c5 : Fin 5 => p0 c5 && (p0 c5 ||
+                      ys.any (fun v => decide (v.val < 10) && H.adj w v &&
+                        (colC v == ⟨c5.val + 3, lt8_add3 c5⟩)))) = 0 := by
+                      apply countFin_eq_zero_iff.mpr; intro c5
+                      have : p0 c5 = false := by
+                        cases h : p0 c5
+                        · rfl
+                        · exfalso; have hv := congrArg Fin.val (beq_iff_eq.mp h); dsimp at hv; omega
+                      simp [this]
+                    omega
+                have h2 := countFin_le_of_imp (fun c5 : Fin 5 => !(p0 c5) && (p0 c5 ||
+                  ys.any (fun v => decide (v.val < 10) && H.adj w v &&
+                    (colC v == ⟨c5.val + 3, lt8_add3 c5⟩))))
+                  (fun c5 => ys.any (fun v => decide (v.val < 10) && H.adj w v &&
+                    (colC v == ⟨c5.val + 3, lt8_add3 c5⟩)))
+                  (fun c5 hc => by
+                cases hp : p0 c5
+                · simpa [hp] using hc
+                · simp [hp] at hc)
+                have hsp' : countFin (fun c5 : Fin 5 => p0 c5 && (p0 c5 ||
+                    ys.any (fun v => decide (v.val < 10) && H.adj w v &&
+                      (colC v == ⟨c5.val + 3, lt8_add3 c5⟩)))) +
+                    countFin (fun c5 : Fin 5 => !(p0 c5) && (p0 c5 ||
+                    ys.any (fun v => decide (v.val < 10) && H.adj w v &&
+                      (colC v == ⟨c5.val + 3, lt8_add3 c5⟩)))) =
+                    countFin (fun c5 : Fin 5 => p0 c5 ||
+                    ys.any (fun v => decide (v.val < 10) && H.adj w v &&
+                      (colC v == ⟨c5.val + 3, lt8_add3 c5⟩))) := hsp
+                change countFin (fun c5 : Fin 5 => p0 c5 ||
+                    ys.any (fun v => decide (v.val < 10) && H.adj w v &&
+                      (colC v == ⟨c5.val + 3, lt8_add3 c5⟩))) ≤ _
+                omega
+        have hlen : ((List.finRange 17).filter (fun v => restC v && H.adj w v)).length = degIn H restC w := filter_finRange_len 17 _
+        exact Nat.le_trans (aux (List.finRange 17)) (Nat.le_of_eq hlen)
+      dsimp [free5]; omega
+    have hrest_sum : edgeCountBetween H setI2 restC + 3 = edgeCountBetween H setI2 setC := by
+      have hsp := degIn_symm_sum H setI2 restC
+      have hspC := degIn_symm_sum H setI2 setC
+      have hdiff : sumFin (fun u : Fin 17 => if setC u then degIn H setI2 u else 0) =
+          sumFin (fun u : Fin 17 => if restC u then degIn H setI2 u else 0) +
+          degIn H setI2 u0 + degIn H setI2 u1 + degIn H setI2 u2 := by
+        have e0 := sumFin_erase_masked setC (degIn H setI2) u0 (by simp [setC, (by omega : u0.val < 10)])
+        have e1 := sumFin_erase_masked (fun u => setC u && (u != u0)) (degIn H setI2) u1
+          (by simp [setC, (by omega : u1.val < 10), bne_iff_ne.mpr h01.symm])
+        have e2 := sumFin_erase_masked (fun u => setC u && (u != u0) && (u != u1)) (degIn H setI2) u2
+          (by simp [setC, (by omega : u2.val < 10), bne_iff_ne.mpr h02.symm, bne_iff_ne.mpr h12.symm])
+        change sumFin (fun u => if restC u then degIn H setI2 u else 0) + degIn H setI2 u2 = _ at e2
+        omega
+      unfold edgeCountBetween; rw [hsp, hspC, hdiff, hdu0, hdu1, hdu2]
+    have hd_sum : degIn H restC ⟨14, lt17_14⟩ + degIn H restC ⟨15, lt17_15⟩ + degIn H restC ⟨16, lt17_16⟩ =
+        edgeCountBetween H setI2 restC := by
+      unfold edgeCountBetween
+      have e16 := sumFin_erase_masked setI2 (degIn H restC) ⟨16, lt17_16⟩ (by decide)
+      have e15 := sumFin_erase_masked (fun u : Fin 17 => setI2 u && (u != ⟨16, lt17_16⟩)) (degIn H restC) ⟨15, lt17_15⟩ (by decide)
+      have e14 := sumFin_erase_masked (fun u : Fin 17 => setI2 u && (u != ⟨16, lt17_16⟩) && (u != ⟨15, lt17_15⟩)) (degIn H restC) ⟨14, lt17_14⟩ (by decide)
+      have hz : sumFin (fun u : Fin 17 => if setI2 u && (u != ⟨16, lt17_16⟩) && (u != ⟨15, lt17_15⟩) && (u != ⟨14, lt17_14⟩) then degIn H restC u else 0) = 0 := by
+        rw [sumFin_congr (g := fun _ => 0)]
+        · exact sumFin_zero 17
+        · intro u
+          have hf : (setI2 u && (u != ⟨16, lt17_16⟩) && (u != ⟨15, lt17_15⟩) && (u != ⟨14, lt17_14⟩)) = false := by
+            by_cases h14 : 14 ≤ u.val
+            · have huc : u.val = 14 ∨ u.val = 15 ∨ u.val = 16 := by omega
+              rcases huc with h | h | h
+              · rw [show u = ⟨14, lt17_14⟩ from Fin.ext h]; decide
+              · rw [show u = ⟨15, lt17_15⟩ from Fin.ext h]; decide
+              · rw [show u = ⟨16, lt17_16⟩ from Fin.ext h]; decide
+            · simp [setI2, h14]
+          rw [hf]; rfl
+      rw [hz, Nat.zero_add] at e14
+      rw [← e16, ← e15, ← e14]
+    have f14 := hdeg_drop ⟨14, lt17_14⟩
+    have f15 := hdeg_drop ⟨15, lt17_15⟩
+    have f16 := hdeg_drop ⟨16, lt17_16⟩
+    omega
+  -- Cleanly build the coloring using our exact 12>9 pigeonhole via direct canonical colC:
+  -- Wait: extract exact colC u0=0, u1=1, u2=2 cleanly by checking colC's values below!
+  have hdegC_w : ∀ w : Fin 17, 14 ≤ w.val → degIn H setC w = 4 := by
+    intro w hw
+    have hd8 : deg H w = 8 := by
+      have hwc : w.val = 14 ∨ w.val = 15 ∨ w.val = 16 := by omega
+      rcases hwc with h | h | h
+      · rw [show w = ⟨14, lt17_14⟩ from Fin.ext h]; exact hd14
+      · rw [show w = ⟨15, lt17_15⟩ from Fin.ext h]; exact hd15
+      · rw [show w = ⟨16, lt17_16⟩ from Fin.ext h]; exact hd16
+    have hR4 : degIn H setR w = 4 := by
+      have hc : countFin (fun v => setR v && H.adj w v) = countFin setR :=
+        countFin_congr (fun v => by
+          cases hv : setR v
+          · simp
+          · simp only [setR, decide_eq_true_eq, Bool.and_eq_true] at hv
+            simp [hfullIR w v hw hv.1 hv.2])
+      rw [degIn, hc]; decide
+    have hI0 : degIn H setI2 w = 0 := by
+      apply countFin_eq_zero_iff.mpr; intro v
+      by_cases hv : 14 ≤ v.val
+      · simp only [setI2, hv, decide_true, Bool.true_and]
+        have hwc : w.val = 14 ∨ w.val = 15 ∨ w.val = 16 := by omega
+        have hvc : v.val = 14 ∨ v.val = 15 ∨ v.val = 16 := by omega
+        have hw_eq : w = ⟨14, lt17_14⟩ ∨ w = ⟨15, lt17_15⟩ ∨ w = ⟨16, lt17_16⟩ := by
+          rcases hwc with h1 | h1 | h1
+          · exact Or.inl (Fin.ext h1)
+          · exact Or.inr (Or.inl (Fin.ext h1))
+          · exact Or.inr (Or.inr (Fin.ext h1))
+        have hv_eq : v = ⟨14, lt17_14⟩ ∨ v = ⟨15, lt17_15⟩ ∨ v = ⟨16, lt17_16⟩ := by
+          rcases hvc with h2 | h2 | h2
+          · exact Or.inl (Fin.ext h2)
+          · exact Or.inr (Or.inl (Fin.ext h2))
+          · exact Or.inr (Or.inr (Fin.ext h2))
+        rcases hw_eq with rfl | rfl | rfl <;> rcases hv_eq with rfl | rfl | rfl
+        · exact H.loopless _
+        · exact hi01
+        · exact hi02
+        · rw [H.symm]; exact hi01
+        · exact H.loopless _
+        · exact hi12
+        · rw [H.symm]; exact hi02
+        · rw [H.symm]; exact hi12
+        · exact H.loopless _
+      · simp [setI2, hv]
+    have := deg_split_CRI H w; omega
+  have hFrs_ge : 3 ≤ countFin (free5 rs) := hfree_ge_of_degC rs 2 hrs_le
+  have hF14_ge : 1 ≤ countFin (free5 ⟨14, lt17_14⟩) := hfree_ge_of_degC _ 4 (Nat.le_of_eq (hdegC_w ⟨14, lt17_14⟩ (by decide)))
+  have hF15_ge : 1 ≤ countFin (free5 ⟨15, lt17_15⟩) := hfree_ge_of_degC _ 4 (Nat.le_of_eq (hdegC_w ⟨15, lt17_15⟩ (by decide)))
+  have hF16_ge : 1 ≤ countFin (free5 ⟨16, lt17_16⟩) := hfree_ge_of_degC _ 4 (Nat.le_of_eq (hdegC_w ⟨16, lt17_16⟩ (by decide)))
+  -- Extract (cr, c14, c15, c16) with cr ∉ {c14, c15, c16}:
+  have hex_good : ∃ (cr c14 c15 c16 : Fin 5),
+      free5 rs cr = true ∧ free5 ⟨14, lt17_14⟩ c14 = true ∧
+      free5 ⟨15, lt17_15⟩ c15 = true ∧ free5 ⟨16, lt17_16⟩ c16 = true ∧
+      cr ≠ c14 ∧ cr ≠ c15 ∧ cr ≠ c16 := by
+    obtain ⟨c14a, hc14a⟩ := exists_of_countFin_pos (by omega : 0 < countFin (free5 ⟨14, lt17_14⟩))
+    obtain ⟨c15a, hc15a⟩ := exists_of_countFin_pos (by omega : 0 < countFin (free5 ⟨15, lt17_15⟩))
+    obtain ⟨c16a, hc16a⟩ := exists_of_countFin_pos (by omega : 0 < countFin (free5 ⟨16, lt17_16⟩))
+    by_cases hhit : ∃ cr : Fin 5, free5 rs cr = true ∧ cr ≠ c14a ∧ cr ≠ c15a ∧ cr ≠ c16a
+    · obtain ⟨cr, hcr, n1, n2, n3⟩ := hhit
+      exact ⟨cr, c14a, c15a, c16a, hcr, hc14a, hc15a, hc16a, n1, n2, n3⟩
+    · -- All 3+ colors of free5 rs lie in {c14a, c15a, c16a}, so free5 rs = {c14a, c15a, c16a} (distinct!)
+      have hsub : ∀ c : Fin 5, free5 rs c = true → c = c14a ∨ c = c15a ∨ c = c16a := by
+        intro c hc
+        by_cases h1 : c = c14a
+        · exact Or.inl h1
+        · by_cases h2 : c = c15a
+          · exact Or.inr (Or.inl h2)
+          · by_cases h3 : c = c16a
+            · exact Or.inr (Or.inr h3)
+            · exact False.elim (hhit ⟨c, hc, h1, h2, h3⟩)
+      have hbig : ∃ w ∈ ([⟨14, lt17_14⟩, ⟨15, lt17_15⟩, ⟨16, lt17_16⟩] : List (Fin 17)),
+          2 ≤ countFin (free5 w) := by
+        by_cases h1 : 2 ≤ countFin (free5 ⟨14, lt17_14⟩)
+        · exact ⟨⟨14, lt17_14⟩, by simp, h1⟩
+        · by_cases h2 : 2 ≤ countFin (free5 ⟨15, lt17_15⟩)
+          · exact ⟨⟨15, lt17_15⟩, by simp, h2⟩
+          · exact ⟨⟨16, lt17_16⟩, by simp, by omega⟩
+      have hle_pair : ∀ (p : Fin 5 → Bool) (x y : Fin 5),
+          (∀ z : Fin 5, p z = true → z = x ∨ z = y) → countFin p ≤ 2 := by
+        intro p x y hxy
+        have hle := countFin_le_of_imp p (fun z => (z == x) || (z == y))
+          (fun z hz => by rcases hxy z hz with rfl | rfl <;> simp)
+        have hsp := countFin_split (fun z : Fin 5 => z == x) (fun z => (z == x) || (z == y))
+        have l1 := countFin_le_of_imp (fun z : Fin 5 => (z == x) && ((z == x) || (z == y)))
+          (fun z => z == x) (fun z h => (Bool.and_eq_true _ _).mp h |>.1)
+        have l2 := countFin_le_of_imp (fun z : Fin 5 => !(z == x) && ((z == x) || (z == y)))
+          (fun z => z == y) (fun z h => by
+            cases h1' : (z == x) <;> cases h2' : (z == y) <;> simp [h1', h2'] at h ⊢)
+        rw [countFin_singleton] at l1 l2; omega
+      have hsub_ne : ∀ (a b c : Fin 5), (∀ x : Fin 5, free5 rs x = true → x = a ∨ x = b ∨ x = c) →
+          free5 rs a = true ∧ free5 rs b = true ∧ free5 rs c = true ∧ a ≠ b ∧ a ≠ c ∧ b ≠ c := by
+        intro a b c hs
+        refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
+        · cases h : free5 rs a
+          · exfalso; have := hle_pair (free5 rs) b c (fun z hz => by
+              rcases hs z hz with rfl | rfl | rfl
+              · rw [h] at hz; exact absurd hz (by decide)
+              · exact Or.inl rfl
+              · exact Or.inr rfl); omega
+          · rfl
+        · cases h : free5 rs b
+          · exfalso; have := hle_pair (free5 rs) a c (fun z hz => by
+              rcases hs z hz with rfl | rfl | rfl
+              · exact Or.inl rfl
+              · rw [h] at hz; exact absurd hz (by decide)
+              · exact Or.inr rfl); omega
+          · rfl
+        · cases h : free5 rs c
+          · exfalso; have := hle_pair (free5 rs) a b (fun z hz => by
+              rcases hs z hz with rfl | rfl | rfl
+              · exact Or.inl rfl
+              · exact Or.inr rfl
+              · rw [h] at hz; exact absurd hz (by decide)); omega
+          · rfl
+        · intro h; subst h; have := hle_pair (free5 rs) a c (fun z hz => by
+            rcases hs z hz with rfl | rfl | rfl
+            · exact Or.inl rfl
+            · exact Or.inl rfl
+            · exact Or.inr rfl); omega
+        · intro h; subst h; have := hle_pair (free5 rs) a b (fun z hz => by
+            rcases hs z hz with rfl | rfl | rfl
+            · exact Or.inl rfl
+            · exact Or.inr rfl
+            · exact Or.inl rfl); omega
+        · intro h; subst h; have := hle_pair (free5 rs) a b (fun z hz => by
+            rcases hs z hz with rfl | rfl | rfl
+            · exact Or.inl rfl
+            · exact Or.inr rfl
+            · exact Or.inr rfl); omega
+      obtain ⟨hr14, hr15, hr16, n45, n46, n56⟩ := hsub_ne c14a c15a c16a hsub
+      obtain ⟨wbig, hmem, hge2⟩ := hbig
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hmem
+      rcases hmem with rfl | rfl | rfl
+      · have er := countFin_erase (free5 ⟨14, lt17_14⟩) c14a hc14a
+        obtain ⟨c14b, hc14b⟩ := exists_of_countFin_pos (by omega : 0 < countFin (fun x => free5 ⟨14, lt17_14⟩ x && (x != c14a)))
+        have ⟨hf14b, hne14⟩ := (Bool.and_eq_true _ _).mp hc14b
+        have hne14' : c14a ≠ c14b := (bne_iff_ne.mp hne14).symm
+        exact ⟨c14a, c14b, c15a, c16a, hr14, hf14b, hc15a, hc16a, hne14', n45, n46⟩
+      · have er := countFin_erase (free5 ⟨15, lt17_15⟩) c15a hc15a
+        obtain ⟨c15b, hc15b⟩ := exists_of_countFin_pos (by omega : 0 < countFin (fun x => free5 ⟨15, lt17_15⟩ x && (x != c15a)))
+        have ⟨hf15b, hne15⟩ := (Bool.and_eq_true _ _).mp hc15b
+        have hne15' : c15a ≠ c15b := (bne_iff_ne.mp hne15).symm
+        exact ⟨c15a, c14a, c15b, c16a, hr15, hc14a, hf15b, hc16a, n45.symm, hne15', n56⟩
+      · have er := countFin_erase (free5 ⟨16, lt17_16⟩) c16a hc16a
+        obtain ⟨c16b, hc16b⟩ := exists_of_countFin_pos (by omega : 0 < countFin (fun x => free5 ⟨16, lt17_16⟩ x && (x != c16a)))
+        have ⟨hf16b, hne16⟩ := (Bool.and_eq_true _ _).mp hc16b
+        have hne16' : c16a ≠ c16b := (bne_iff_ne.mp hne16).symm
+        exact ⟨c16a, c14a, c15a, c16b, hr16, hc14a, hc15a, hf16b, n46.symm, n56.symm, hne16'⟩
+  obtain ⟨cr, c14, c15, c16, hfr, hf14, hf15, hf16, hnr4, hnr5, hnr6⟩ := hex_good
+  -- Pick remaining 3 vertices of R \ {rs}
+  let remR : Fin 17 → Bool := fun v => setR v && (v != rs)
+  have hcntR : countFin remR = 3 := by
+    have h4 : countFin setR = 4 := by decide
+    have e := countFin_erase setR rs (by simp [setR, hrs1, hrs2])
+    change countFin remR + 1 = _ at e; omega
+  obtain ⟨r0, hr0, c0⟩ := pick_from_countFin_pos (p := remR) (by omega)
+  obtain ⟨r1, hr1, c1⟩ := pick_from_countFin_pos (p := fun x => remR x && (x != r0)) (by omega)
+  obtain ⟨r2, hr2, _⟩ := pick_from_countFin_pos (p := fun x => remR x && (x != r0) && (x != r1)) (by omega)
+  simp only [remR, Bool.and_eq_true, bne_iff_ne, setR, decide_eq_true_eq] at hr0 hr1 hr2
+  have hR_mem : ∀ v : Fin 17, 10 ≤ v.val → v.val < 14 → v = rs ∨ v = r0 ∨ v = r1 ∨ v = r2 := by
+    intro v hv1 hv2
+    by_cases hs : v = rs
+    · exact Or.inl hs
+    · by_cases h0' : v = r0
+      · exact Or.inr (Or.inl h0')
+      · by_cases h1' : v = r1
+        · exact Or.inr (Or.inr (Or.inl h1'))
+        · by_cases h2' : v = r2
+          · exact Or.inr (Or.inr (Or.inr h2'))
+          · exfalso
+            have hv' : (setR v && (v != rs) && (v != r0) && (v != r1)) = true := by
+              simp [setR, hv1, hv2, bne_iff_ne.mpr hs, bne_iff_ne.mpr h0', bne_iff_ne.mpr h1']
+            have hr2' : (setR r2 && (r2 != rs) && (r2 != r0) && (r2 != r1)) = true := by
+              simp [setR, hr2.1.1.1.1, hr2.1.1.1.2, bne_iff_ne.mpr hr2.1.1.2,
+                bne_iff_ne.mpr hr2.1.2, bne_iff_ne.mpr hr2.2]
+            have := countFin_ge_2 (p := fun x => setR x && (x != rs) && (x != r0) && (x != r1)) h2' hv' hr2'; omega
+  let col : Fin 17 → Fin 8 := fun v =>
+    if v.val < 10 then colC v
+    else if v = rs then ⟨cr.val + 3, by omega⟩
+    else if v = r0 then ⟨0, by decide⟩
+    else if v = r1 then ⟨1, by decide⟩
+    else if v = r2 then ⟨2, by decide⟩
+    else if v.val = 14 then ⟨c14.val + 3, by omega⟩
+    else if v.val = 15 then ⟨c15.val + 3, by omega⟩
+    else ⟨c16.val + 3, by omega⟩
+  refine ⟨col, ?_⟩
+  intro u v hadj heq
+  have hne : u ≠ v := fun h => by subst h; rw [H.loopless] at hadj; exact Bool.false_ne_true hadj
+  have hCR : ∀ a b : Fin 17, a.val < 10 → 10 ≤ b.val → b.val < 14 →
+      H.adj a b = true → col a ≠ col b := by
+    intro a b ha hb1 hb2 hab heq'
+    have hca : col a = colC a := by simp [col, ha]
+    rw [hca] at heq'
+    rcases hR_mem b hb1 hb2 with hb' | hb' | hb' | hb'
+    · subst hb'
+      have hcb : col b = ⟨cr.val + 3, by omega⟩ := by simp [col, show ¬ b.val < 10 by omega]
+      rw [hcb] at heq'
+      exact hfree_sound b cr hfr a ha (by rw [H.symm]; exact hab) heq'
+    · subst hb'
+      have hcb : col b = ⟨0, by decide⟩ := by simp [col, show ¬ b.val < 10 by omega, hr0.2]
+      rw [hcb] at heq'
+      rw [hc0 a ha heq', hiso0 b hb1 hb2] at hab; exact Bool.false_ne_true hab
+    · subst hb'
+      have hcb : col b = ⟨1, by decide⟩ := by simp [col, show ¬ b.val < 10 by omega, hr1.1.2, hr1.2]
+      rw [hcb] at heq'
+      rw [hc1 a ha heq', hiso1 b hb1 hb2] at hab; exact Bool.false_ne_true hab
+    · subst hb'
+      have hcb : col b = ⟨2, by decide⟩ := by simp [col, show ¬ b.val < 10 by omega, hr2.1.1.2, hr2.1.2, hr2.2]
+      rw [hcb] at heq'
+      rw [hc2 a ha heq', hiso2 b hb1 hb2] at hab; exact Bool.false_ne_true hab
+  have hCI : ∀ a b : Fin 17, a.val < 10 → 14 ≤ b.val → H.adj a b = true → col a ≠ col b := by
+    intro a b ha hb hab heq'
+    have hca : col a = colC a := by simp [col, ha]
+    rw [hca] at heq'
+    have bns : b ≠ rs := fun h => by rw [h] at hb; omega
+    have bn0 : b ≠ r0 := fun h => by rw [h] at hb; omega
+    have bn1 : b ≠ r1 := fun h => by rw [h] at hb; omega
+    have bn2 : b ≠ r2 := fun h => by rw [h] at hb; omega
+    have hba : H.adj b a = true := by rw [H.symm]; exact hab
+    have hbc : b.val = 14 ∨ b.val = 15 ∨ b.val = 16 := by omega
+    rcases hbc with h | h | h
+    · have hcb : col b = ⟨c14.val + 3, by omega⟩ := by simp [col, bns, bn0, bn1, bn2, h]
+      rw [hcb] at heq'; rw [show b = ⟨14, lt17_14⟩ from Fin.ext h] at hba
+      exact hfree_sound ⟨14, lt17_14⟩ c14 hf14 a ha hba heq'
+    · have hcb : col b = ⟨c15.val + 3, by omega⟩ := by simp [col, bns, bn0, bn1, bn2, h]
+      rw [hcb] at heq'; rw [show b = ⟨15, lt17_15⟩ from Fin.ext h] at hba
+      exact hfree_sound ⟨15, lt17_15⟩ c15 hf15 a ha hba heq'
+    · have hcb : col b = ⟨c16.val + 3, by omega⟩ := by simp [col, bns, bn0, bn1, bn2, h]
+      rw [hcb] at heq'; rw [show b = ⟨16, lt17_16⟩ from Fin.ext h] at hba
+      exact hfree_sound ⟨16, lt17_16⟩ c16 hf16 a ha hba heq'
+  have hRI : ∀ a b : Fin 17, 10 ≤ a.val → a.val < 14 → 14 ≤ b.val → col a ≠ col b := by
+    intro a b ha1 ha2 hb heq'
+    have bns : b ≠ rs := fun h => by rw [h] at hb; omega
+    have bn0 : b ≠ r0 := fun h => by rw [h] at hb; omega
+    have bn1 : b ≠ r1 := fun h => by rw [h] at hb; omega
+    have bn2 : b ≠ r2 := fun h => by rw [h] at hb; omega
+    have hbc : b.val = 14 ∨ b.val = 15 ∨ b.val = 16 := by omega
+    have hcs : col rs = ⟨cr.val + 3, by omega⟩ := by simp [col, show ¬ rs.val < 10 by omega]
+    have hc0' : col r0 = ⟨0, by decide⟩ := by simp [col, show ¬ r0.val < 10 by omega, hr0.2]
+    have hc1' : col r1 = ⟨1, by decide⟩ := by simp [col, show ¬ r1.val < 10 by omega, hr1.1.2, hr1.2]
+    have hc2' : col r2 = ⟨2, by decide⟩ := by simp [col, show ¬ r2.val < 10 by omega, hr2.1.1.2, hr2.1.2, hr2.2]
+    have hcb : (b.val = 14 ∧ col b = ⟨c14.val + 3, by omega⟩) ∨
+        (b.val = 15 ∧ col b = ⟨c15.val + 3, by omega⟩) ∨
+        (b.val = 16 ∧ col b = ⟨c16.val + 3, by omega⟩) := by
+      rcases hbc with h | h | h
+      · exact Or.inl ⟨h, by simp [col, bns, bn0, bn1, bn2, h]⟩
+      · exact Or.inr (Or.inl ⟨h, by simp [col, bns, bn0, bn1, bn2, h]⟩)
+      · exact Or.inr (Or.inr ⟨h, by simp [col, bns, bn0, bn1, bn2, h]⟩)
+    rcases hR_mem a ha1 ha2 with ha' | ha' | ha' | ha' <;>
+      rcases hcb with ⟨_, hcbv⟩ | ⟨_, hcbv⟩ | ⟨_, hcbv⟩ <;>
+      (rw [ha', hcbv] at heq';
+       first | (rw [hcs] at heq'; have hv := congrArg Fin.val heq'; dsimp at hv;
+                first | exact hnr4 (Fin.ext (by omega)) | exact hnr5 (Fin.ext (by omega)) | exact hnr6 (Fin.ext (by omega)))
+             | (rw [hc0'] at heq'; have hv := congrArg Fin.val heq'; dsimp at hv; omega)
+             | (rw [hc1'] at heq'; have hv := congrArg Fin.val heq'; dsimp at hv; omega)
+             | (rw [hc2'] at heq'; have hv := congrArg Fin.val heq'; dsimp at hv; omega))
+  by_cases huC : u.val < 10
+  · by_cases hvC : v.val < 10
+    · simp only [col, huC, hvC, ↓reduceIte] at heq
+      exact hcolC_prop u v huC hvC hadj heq
+    · by_cases hvR : v.val < 14
+      · exact hCR u v huC (by omega) hvR hadj heq
+      · exact hCI u v huC (by omega) hadj heq
+  · by_cases huR : u.val < 14
+    · by_cases hvC : v.val < 10
+      · exact hCR v u hvC (by omega) huR (by rw [H.symm]; exact hadj) heq.symm
+      · by_cases hvR : v.val < 14
+        · have hcs : col rs = ⟨cr.val + 3, by omega⟩ := by simp [col, show ¬ rs.val < 10 by omega]
+          have hc0' : col r0 = ⟨0, by decide⟩ := by simp [col, show ¬ r0.val < 10 by omega, hr0.2]
+          have hc1' : col r1 = ⟨1, by decide⟩ := by simp [col, show ¬ r1.val < 10 by omega, hr1.1.2, hr1.2]
+          have hc2' : col r2 = ⟨2, by decide⟩ := by simp [col, show ¬ r2.val < 10 by omega, hr2.1.1.2, hr2.1.2, hr2.2]
+          rcases hR_mem u (by omega) huR with hu' | hu' | hu' | hu' <;>
+          rcases hR_mem v (by omega) hvR with hv' | hv' | hv' | hv' <;>
+          rw [hu', hv'] at heq hne
+          · exact hne rfl
+          · rw [hcs, hc0'] at heq; have := congrArg Fin.val heq; dsimp at this; omega
+          · rw [hcs, hc1'] at heq; have := congrArg Fin.val heq; dsimp at this; omega
+          · rw [hcs, hc2'] at heq; have := congrArg Fin.val heq; dsimp at this; omega
+          · rw [hc0', hcs] at heq; have := congrArg Fin.val heq; dsimp at this; omega
+          · exact hne rfl
+          · rw [hc0', hc1'] at heq; exact absurd heq (by decide)
+          · rw [hc0', hc2'] at heq; exact absurd heq (by decide)
+          · rw [hc1', hcs] at heq; have := congrArg Fin.val heq; dsimp at this; omega
+          · rw [hc1', hc0'] at heq; exact absurd heq (by decide)
+          · exact hne rfl
+          · rw [hc1', hc2'] at heq; exact absurd heq (by decide)
+          · rw [hc2', hcs] at heq; have := congrArg Fin.val heq; dsimp at this; omega
+          · rw [hc2', hc0'] at heq; exact absurd heq (by decide)
+          · rw [hc2', hc1'] at heq; exact absurd heq (by decide)
+          · exact hne rfl
+        · exact hRI u v (by omega) huR (by omega) heq
+    · by_cases hvC : v.val < 10
+      · exact hCI v u hvC (by omega) (by rw [H.symm]; exact hadj) heq.symm
+      · by_cases hvR : v.val < 14
+        · exact hRI v u (by omega) hvR (by omega) heq.symm
+        · have huc : u.val = 14 ∨ u.val = 15 ∨ u.val = 16 := by omega
+          have hvc : v.val = 14 ∨ v.val = 15 ∨ v.val = 16 := by omega
+          have hu_eq : u = ⟨14, lt17_14⟩ ∨ u = ⟨15, lt17_15⟩ ∨ u = ⟨16, lt17_16⟩ := by
+            rcases huc with h1 | h1 | h1
+            · exact Or.inl (Fin.ext h1)
+            · exact Or.inr (Or.inl (Fin.ext h1))
+            · exact Or.inr (Or.inr (Fin.ext h1))
+          have hv_eq : v = ⟨14, lt17_14⟩ ∨ v = ⟨15, lt17_15⟩ ∨ v = ⟨16, lt17_16⟩ := by
+            rcases hvc with h2 | h2 | h2
+            · exact Or.inl (Fin.ext h2)
+            · exact Or.inr (Or.inl (Fin.ext h2))
+            · exact Or.inr (Or.inr (Fin.ext h2))
+          rcases hu_eq with rfl | rfl | rfl <;> rcases hv_eq with rfl | rfl | rfl
+          · exact hne rfl
+          · rw [hi01] at hadj; exact Bool.false_ne_true hadj
+          · rw [hi02] at hadj; exact Bool.false_ne_true hadj
+          · rw [H.symm, hi01] at hadj; exact Bool.false_ne_true hadj
+          · exact hne rfl
+          · rw [hi12] at hadj; exact Bool.false_ne_true hadj
+          · rw [H.symm, hi02] at hadj; exact Bool.false_ne_true hadj
+          · rw [H.symm, hi12] at hadj; exact Bool.false_ne_true hadj
+          · exact hne rfl
 
 end C27bEarthMoonN20

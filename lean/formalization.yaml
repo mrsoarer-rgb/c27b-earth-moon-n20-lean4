@@ -3,7 +3,7 @@
 version: v0.4
 project:
   name: Structural Graph-Theory Obstruction Theorems for 10-Chromatic Biplanar Graphs on 20 Vertices (Earth-Moon Problem C_27b)
-  description: Standalone zero-Mathlib Lean 4.35.0 formalization of 33 pure graph-theory structural obstruction and reduction theorems on FinGraph n for Case I_3-(17, 0) Branch 3 Buckets 1 and 2 from the companion Zenodo preprint (doi:10.5281/zenodo.25247767) on 10-chromatic biplanar graphs on n = 20 vertices (Earth-Moon constant C_27b). Directly defines finite simple graphs (FinGraph n), proper k-colorings, vertex-criticality, and independent triples, proving unconditional vertex-critical obstructions (no dominated vertex, no degree n - 2, no universal vertex in H = G - I_3), Theorem F and Corollaries F.2/F.3 (Corollary E1 degree-drop barriers), Lemma G.1 color shapes, Lemma G.2 exact dihedral 26-blowup completeness and 4 w-regimes, Theorem G reduction bridge (assuming Pillar 1-3 hypotheses), Theorem H.1 cascading independent-triple non-neighborhood clique forcing, computational table checks encoding the Gallai (1963) join recurrence and Kostochka-Yancey (2014) lower-bound formula kyLB, and Lemma H.3 eliminations of r = 14 (ceiling <= 26, covering e in {79, 80}), r = 10 (e = 80), and an explicit Colorable H 8 witness under the forced r = 10, e(R) = 5 hypotheses (e = 79). Biplanarity, C_27b itself, and the cited Gallai/Kostochka-Yancey theorems are not formalized in Lean, and the companion finite SAT/C99 case-exhaustion branches are certified externally in Zenodo doi:10.5281/zenodo.25247767.
+  description: Standalone zero-Mathlib Lean 4.35.0 formalization of 54 pure graph-theory structural obstruction, graph-level reduction, and coloring theorems on FinGraph n for Case I_3-(17, 0) Branch 3 Buckets 1 and 2 from the companion Zenodo preprint (doi:10.5281/zenodo.25247767) on 10-chromatic biplanar graphs on n = 20 vertices (Earth-Moon constant C_27b). Directly defines finite simple graphs (FinGraph n), edge counts, induced subgraphs, triple complements, independence/clique bounds (IndepAtMost3, CliqueFree9), co-C_5-homomorphisms and complete blowups (IsCoC5Hom, IsCompleteCoC5Blowup), K_5 join C_5 subgraphs (IsK5JoinC5), proper k-colorings, and vertex-criticality. Proves unconditional vertex-critical obstructions and edge-split identities (min_deg_ge_of_vertex_critical, graph_induce_deg_eq, graph_triple_edge_split, graph_triple_edge_split17, graph_H_min_deg_8), Bucket 1 graph-level co-C_5 blowup classification and reduction (coC5Hom_parts_sum_17, coC5Hom_pair_le_8, coC5Hom_canon_mem_26, coC5Hom_edge_ge_min, bucket1_e79_eliminates_two_blowups, bucket1_deg8_forbids_adj_Ubc, bucket1_complete_blowup_adj_d8_forbids_Ubc, bucket1_U_inter_sum_ge_5, bucket1_graph_candidate_reduction, plus Theorem F/F.2/F.3, Lemma G.1/G.2, and Theorem G bridge), and Bucket 2 end-to-end FinGraph 20/17 obstructions (graph_cascading_triple_deg_sum_bound deriving the <= 25 / <= 26 ceilings directly from e(G) <= 108 and e0, extraEdgeLB14_sound proved on FinGraph 14, graph_gallai_peel_survivors, bucket2_r14_graph_eliminated, bucket2_r10_e80_graph_eliminated, bucket2_r10_e79_eR5_graph_eight_colorable, and bucket2_r10_e79_eR6_eI2C12_graph_eight_colorable). Biplanarity (e(G) <= 108, CliqueFree9), Delta(H) <= 14 on r = 14, the cited Gallai (1963) / Kostochka-Yancey (2014) theorems (HasGallaiK8LB, HasGallaiJoin14), Bucket 1 Pillars 1-3, lower edge layers, and remaining r = 8 / (r = 10, e(R) = 6, e(I2, C) = 13) cases remain outside Lean.
   authors:
   - Reid Ryo Kawane
   responsible_maintainers:
@@ -14,10 +14,10 @@ classification:
   - math.CO
   - cs.LO
   msc2020:
-  - "05C15"
-  - "05C10"
-  - "03B35"
-  - "68V15"
+  - 05C15
+  - 05C10
+  - 03B35
+  - 68V15
 sources:
 - title: 'No 10-Chromatic Biplanar Graph Exists on 20 Vertices: Complete Acyclic Structural, Machine-Checked, and Dual-Solver Obstruction for the Earth-Moon Problem (C_27b)'
   authors:
@@ -26,7 +26,7 @@ sources:
   type: preprint
   relationship: formalizes
   author_endorsement: participated
-  note: Formalizes all 33 pure graph-theory structural obstruction theorems of Case I_3-(17, 0) Branch 3 Buckets 1 and 2 from the companion Zenodo preprint (unrefereed). The companion finite SAT/C99 search branches (Pillars 1-3, lower edge layers, and remaining r = 8 / (r = 10, e(R) = 6) cases) are certified separately in the companion Zenodo archive.
+  note: Formalizes 54 pure graph-theory structural obstruction, graph-level reduction, and coloring theorems of Case I_3-(17, 0) Branch 3 Buckets 1 and 2 from the companion Zenodo preprint (unrefereed). External inputs explicitly passed as graph-level hypotheses include biplanarity (e(G) <= 108, CliqueFree9), Delta(H) <= 14 on r = 14, Gallai/Kostochka-Yancey bounds (HasGallaiK8LB, HasGallaiJoin14), and Bucket 1 Pillars 1-3; remaining finite branches are certified separately in the companion Zenodo archive.
 - title: 'Optimization Constants in Mathematics: C_27b (Earth-Moon biplanar chromatic number)'
   authors:
   - Terence Tao
@@ -35,7 +35,7 @@ sources:
   relationship: background
   author_endorsement: not-contacted
 status:
-  scope: '33 standalone zero-Mathlib Lean 4.35.0 pure graph-theory theorems (zero external imports, zero sorry in PalomarSolution.lean, zero native_decide, standard axioms only) formalizing structural reductions, blowup classification, a Pillar 1-3 reduction bridge, computational table checks encoding the Gallai (1963) join recurrence and Kostochka-Yancey (2014) kyLB formula, and FinGraph 17 eliminations / explicit Colorable H 8 witness under forced r = 10, e(R) = 5 hypotheses. Explicitly scoped: biplanarity, C_27b, the cited Gallai/Kostochka-Yancey theorems, and the companion finite SAT/C99 enumeration branches are outside Lean (SAT/C99 branches verified externally in Zenodo doi:10.5281/zenodo.25247767).'
+  scope: '54 standalone zero-Mathlib Lean 4.35.0 pure graph-theory theorems (zero external imports, zero sorry in PalomarSolution.lean, zero native_decide, standard axioms only) connecting the original 33 structural/arithmetic lemmas directly to FinGraph 20 and FinGraph 17 hypotheses: Bucket 1 co-C_5 homomorphisms, exact dihedral 26-blowup membership, edge-count lower bounds eliminating (1,4,4,4,4) and (2,4,3,4,4) at e(H) <= 79, degree-8 non-edge forcing, U-intersection lower bound >= 5, and bucket1_graph_candidate_reduction; Bucket 2 cascading degree-sum bounds (<= 25 at e0 = 80, <= 26 at e0 = 79), extraEdgeLB14_sound on FinGraph 14, graph_gallai_peel_survivors (r in {8, 10, 14}), bucket2_r14_graph_eliminated, bucket2_r10_e80_graph_eliminated, bucket2_r10_e79_eR5_graph_eight_colorable, and bucket2_r10_e79_eR6_eI2C12_graph_eight_colorable. Explicitly external hypotheses: biplanarity (e(G) <= 108, CliqueFree9), Delta(H) <= 14 on r = 14, Gallai (1963) / Kostochka-Yancey (2014) bounds (HasGallaiK8LB, HasGallaiJoin14), Bucket 1 Pillars 1-3, lower edge layers, and remaining r = 8 / (r = 10, e(R) = 6, e(I2, C) = 13) cases.'
   sorry_count: 0
   sorry_in_definitions: 0
   axioms:
@@ -292,16 +292,184 @@ status:
     - Classical.choice
     - Quot.sound
     comparator_config: comparator.json
+  - declaration: C27bEarthMoonN20.min_deg_ge_of_vertex_critical
+    file: PalomarSolution.lean
+    sorry_count: 0
+    axioms:
+    - propext
+    - Classical.choice
+    - Quot.sound
+    comparator_config: comparator.json
+  - declaration: C27bEarthMoonN20.graph_induce_deg_eq
+    file: PalomarSolution.lean
+    sorry_count: 0
+    axioms:
+    - propext
+    - Classical.choice
+    - Quot.sound
+    comparator_config: comparator.json
+  - declaration: C27bEarthMoonN20.graph_triple_edge_split
+    file: PalomarSolution.lean
+    sorry_count: 0
+    axioms:
+    - propext
+    - Classical.choice
+    - Quot.sound
+    comparator_config: comparator.json
+  - declaration: C27bEarthMoonN20.graph_triple_edge_split17
+    file: PalomarSolution.lean
+    sorry_count: 0
+    axioms:
+    - propext
+    - Classical.choice
+    - Quot.sound
+    comparator_config: comparator.json
+  - declaration: C27bEarthMoonN20.graph_H_min_deg_8
+    file: PalomarSolution.lean
+    sorry_count: 0
+    axioms:
+    - propext
+    - Classical.choice
+    - Quot.sound
+    comparator_config: comparator.json
+  - declaration: C27bEarthMoonN20.coC5Hom_parts_sum_17
+    file: PalomarSolution.lean
+    sorry_count: 0
+    axioms:
+    - propext
+    - Classical.choice
+    - Quot.sound
+    comparator_config: comparator.json
+  - declaration: C27bEarthMoonN20.coC5Hom_pair_le_8
+    file: PalomarSolution.lean
+    sorry_count: 0
+    axioms:
+    - propext
+    - Classical.choice
+    - Quot.sound
+    comparator_config: comparator.json
+  - declaration: C27bEarthMoonN20.coC5Hom_canon_mem_26
+    file: PalomarSolution.lean
+    sorry_count: 0
+    axioms:
+    - propext
+    - Classical.choice
+    - Quot.sound
+    comparator_config: comparator.json
+  - declaration: C27bEarthMoonN20.coC5Hom_edge_ge_min
+    file: PalomarSolution.lean
+    sorry_count: 0
+    axioms:
+    - propext
+    - Classical.choice
+    - Quot.sound
+    comparator_config: comparator.json
+  - declaration: C27bEarthMoonN20.bucket1_e79_eliminates_two_blowups
+    file: PalomarSolution.lean
+    sorry_count: 0
+    axioms:
+    - propext
+    - Classical.choice
+    - Quot.sound
+    comparator_config: comparator.json
+  - declaration: C27bEarthMoonN20.bucket1_deg8_forbids_adj_Ubc
+    file: PalomarSolution.lean
+    sorry_count: 0
+    axioms:
+    - propext
+    - Classical.choice
+    - Quot.sound
+    comparator_config: comparator.json
+  - declaration: C27bEarthMoonN20.bucket1_complete_blowup_adj_d8_forbids_Ubc
+    file: PalomarSolution.lean
+    sorry_count: 0
+    axioms:
+    - propext
+    - Classical.choice
+    - Quot.sound
+    comparator_config: comparator.json
+  - declaration: C27bEarthMoonN20.bucket1_U_inter_sum_ge_5
+    file: PalomarSolution.lean
+    sorry_count: 0
+    axioms:
+    - propext
+    - Classical.choice
+    - Quot.sound
+    comparator_config: comparator.json
+  - declaration: C27bEarthMoonN20.bucket1_graph_candidate_reduction
+    file: PalomarSolution.lean
+    sorry_count: 0
+    axioms:
+    - propext
+    - Classical.choice
+    - Quot.sound
+    comparator_config: comparator.json
+  - declaration: C27bEarthMoonN20.graph_cascading_triple_deg_sum_bound
+    file: PalomarSolution.lean
+    sorry_count: 0
+    axioms:
+    - propext
+    - Classical.choice
+    - Quot.sound
+    comparator_config: comparator.json
+  - declaration: C27bEarthMoonN20.extraEdgeLB14_sound
+    file: PalomarSolution.lean
+    sorry_count: 0
+    axioms:
+    - propext
+    - Classical.choice
+    - Quot.sound
+    comparator_config: comparator.json
+  - declaration: C27bEarthMoonN20.graph_gallai_peel_survivors
+    file: PalomarSolution.lean
+    sorry_count: 0
+    axioms:
+    - propext
+    - Classical.choice
+    - Quot.sound
+    comparator_config: comparator.json
+  - declaration: C27bEarthMoonN20.bucket2_r14_graph_eliminated
+    file: PalomarSolution.lean
+    sorry_count: 0
+    axioms:
+    - propext
+    - Classical.choice
+    - Quot.sound
+    comparator_config: comparator.json
+  - declaration: C27bEarthMoonN20.bucket2_r10_e80_graph_eliminated
+    file: PalomarSolution.lean
+    sorry_count: 0
+    axioms:
+    - propext
+    - Classical.choice
+    - Quot.sound
+    comparator_config: comparator.json
+  - declaration: C27bEarthMoonN20.bucket2_r10_e79_eR5_graph_eight_colorable
+    file: PalomarSolution.lean
+    sorry_count: 0
+    axioms:
+    - propext
+    - Classical.choice
+    - Quot.sound
+    comparator_config: comparator.json
+  - declaration: C27bEarthMoonN20.bucket2_r10_e79_eR6_eI2C12_graph_eight_colorable
+    file: PalomarSolution.lean
+    sorry_count: 0
+    axioms:
+    - propext
+    - Classical.choice
+    - Quot.sound
+    comparator_config: comparator.json
 automation:
   methods:
   - method: manual
-    prompting_notes: Reid Ryo Kawane developed the Branch 3 Bucket 1 and Bucket 2 structural reductions, directed the zero-Mathlib Lean 4.35.0 formalization, and audited all 33 theorems and verification logs.
+    prompting_notes: Reid Ryo Kawane developed the Branch 3 Bucket 1 and Bucket 2 structural reductions, directed the zero-Mathlib Lean 4.35.0 formalization and graph-level integration across all 54 theorems, and audited verification receipts.
   - method: agent
     models:
     - Gemini (Antigravity)
     framework: Antigravity
-    tool_setup: Zero-Mathlib Lean 4.35.0 and lake comparator --paranoid across all 6 bundled kernels.
-  notes: AI-assisted formalization under human direction and audit; all 33 graph-theory theorems compile with zero external imports, zero sorry, zero native_decide, and standard axioms only.
+    tool_setup: Zero-Mathlib Lean 4.35.0 and 6-kernel paranoid comparator verification inside bwrap on /dev/shm RAM.
+  notes: AI-assisted formalization under human direction and audit; all 54 graph-theory theorems compile with zero external imports, zero warnings in PalomarSolution.lean, zero sorry, zero native_decide, and standard axioms only.
 review:
   status: self-assessed
-  notes: Not externally peer reviewed. Mechanically verified locally via Lean 4.35.0 and lake comparator --paranoid across all 6 kernels (Lean default, Lean paranoid, lean4lean, nanoda, con-leche, con-ron).
+  notes: Not externally peer reviewed. Mechanically verified via Lean 4.35.0 and 6-kernel paranoid comparator (Lean default, Lean paranoid, lean4lean, nanoda, con-leche, con-ron) plus independent ARM64 combinatorial cross-checks.
