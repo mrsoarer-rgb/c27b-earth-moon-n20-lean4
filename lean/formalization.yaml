@@ -468,7 +468,7 @@ automation:
     models:
     - Gemini (Antigravity)
     framework: Antigravity
-    tool_setup: Zero-Mathlib Lean 4.35.0 and 6-kernel paranoid comparator verification inside bwrap on /dev/shm RAM.
+    tool_setup: Zero-Mathlib Lean 4.35.0 and 6-kernel paranoid comparator verification in an isolated read-only sandbox.
   notes: AI-assisted formalization under human direction and audit; all 54 graph-theory theorems compile with zero external imports, zero warnings in PalomarSolution.lean, zero sorry, zero native_decide, and standard axioms only.
 review:
   status: self-assessed
